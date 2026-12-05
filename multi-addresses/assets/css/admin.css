@@ -1,0 +1,79 @@
+.ma-admin .ma-admin__toolbar {
+	display: flex;
+	gap: 8px;
+	margin: 12px 0 16px;
+}
+
+.ma-admin__table th,
+.ma-admin__table td {
+	vertical-align: middle;
+}
+
+.ma-admin__table code {
+	direction: ltr;
+	display: inline-block;
+}
+
+.ma-col-handle {
+	width: 52px;
+	text-align: center;
+}
+
+.ma-drag-handle {
+	cursor: move;
+	display: inline-block;
+	padding: 6px 8px;
+	color: #646970;
+	user-select: none;
+	letter-spacing: -2px;
+}
+
+.ma-muted {
+	color: #646970;
+	font-size: 12px;
+	margin-top: 2px;
+}
+
+.ma-placeholder {
+	margin-top: 6px;
+	display: block;
+}
+
+.ma-badge {
+	display: inline-block;
+	margin-top: 4px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #fce7f3;
+	color: #9d174d;
+	font-size: 11px;
+}
+
+.ma-badge--custom {
+	background: #e0f2fe;
+	color: #075985;
+}
+
+.ma-row--locked {
+	background: #fff7fb;
+}
+
+.ma-row--custom {
+	background: #f8fafc;
+}
+
+.ma-col-actions {
+	width: 72px;
+	white-space: nowrap;
+}
+
+.ma-admin__table tr.ui-sortable-helper {
+	background: #fff;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+}
+
+.ma-admin__table tr.ui-sortable-placeholder {
+	visibility: visible !important;
+	background: #f0f0f1;
+	height: 56px;
+}

@@ -1,0 +1,13 @@
+.DS_Store
+Thumbs.db
+*.log
+*.zip
+.idea/
+.vscode/
+*.swp
+node_modules/
+vendor/
+.phpunit.result.cache
+dndv-update-server
+*.ps1
+README.md
