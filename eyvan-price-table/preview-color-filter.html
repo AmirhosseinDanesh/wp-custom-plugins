@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>پیش‌نمایش فیلتر رنگ جدول قیمت</title>
+	<link rel="stylesheet" href="assets/css/frontend.css">
+	<style>
+		body {
+			margin: 0;
+			background: #efeae7;
+			font-family: Iransans, Tahoma, sans-serif;
+			color: #2b2c28;
+		}
+		.page {
+			max-width: 1180px;
+			margin: 0 auto;
+			padding: 28px 20px 48px;
+		}
+		.preview-banner {
+			display: flex;
+			justify-content: space-between;
+			align-items: flex-start;
+			gap: 16px;
+			margin-bottom: 18px;
+		}
+		.preview-banner h1 {
+			margin: 0 0 6px;
+			font-size: 22px;
+		}
+		.preview-banner p {
+			margin: 0;
+			color: #5f655e;
+			line-height: 1.8;
+			font-size: 14px;
+		}
+		.preview-tag {
+			flex: 0 0 auto;
+			background: #fff;
+			border: 1px solid #ece7e4;
+			border-radius: 999px;
+			padding: 8px 12px;
+			font-size: 12px;
+			color: #6b7168;
+		}
+		.stage {
+			position: relative;
+			min-height: 720px;
+			border-radius: 24px;
+			overflow: hidden;
+			background:
+				linear-gradient(180deg, rgba(70, 74, 80, 0.18), rgba(70, 74, 80, 0.34)),
+				url("https://haypera1.com/wp-content/uploads/2026/11/60880cab-de71-4489-9b56-333ad21d2657.png") center/cover no-repeat;
+			box-shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
+		}
+		.stage-note {
+			position: absolute;
+			top: 18px;
+			right: 18px;
+			background: rgba(255, 255, 255, 0.92);
+			border-radius: 12px;
+			padding: 10px 14px;
+			font-size: 13px;
+			line-height: 1.7;
+			max-width: 280px;
+		}
+		.ept-modal {
+			position: absolute;
+			inset: 0;
+			padding: 28px 18px;
+			background: transparent;
+		}
+		.ept-backdrop { display: none; }
+		.ept-dialog { margin: 0 auto; }
+		.ept-filters {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 8px;
+			padding: 4px 22px 14px;
+		}
+		.ept-filters-label {
+			font-size: 13px;
+			font-weight: 700;
+			color: #3c3d37;
+			margin-left: 4px;
+		}
+		.ept-chip {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			border: 1px solid #e4dfdb;
+			background: #fff;
+			color: #3c3d37;
+			border-radius: 999px;
+			padding: 7px 12px 7px 10px;
+			font: inherit;
+			font-size: 13px;
+			font-weight: 700;
+			cursor: pointer;
+			line-height: 1.3;
+		}
+		.ept-chip:hover,
+		.ept-chip:focus-visible {
+			border-color: #ec1f24;
+			outline: none;
+		}
+		.ept-chip.is-active {
+			border-color: #ec1f24;
+			box-shadow: 0 0 0 2px rgba(236, 31, 36, 0.12);
+			color: #ec1f24;
+		}
+		.ept-dot {
+			width: 16px;
+			height: 16px;
+			border-radius: 50%;
+			border: 1px solid rgba(0, 0, 0, 0.12);
+			box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+			flex: 0 0 16px;
+		}
+		.ept-dot-all {
+			background:
+				conic-gradient(from 210deg, #fafbff 0 25%, #efbf04 25% 50%, #c0c0c0 50% 75%, #f4f1ef 75% 100%);
+		}
+		.hint {
+			margin: 16px 2px 0;
+			color: #5f655e;
+			font-size: 13px;
+			line-height: 1.8;
+		}
+		@media (max-width: 640px) {
+			.preview-banner { flex-direction: column; }
+			.stage { min-height: 860px; }
+			.stage-note { display: none; }
+			.ept-filters { padding: 2px 16px 12px; }
+			.ept-chip { font-size: 12px; padding: 7px 10px; }
+		}
+	</style>
+</head>
+<body>
+	<div class="page">
+		<div class="preview-banner">
+			<div>
+				<h1>پیش‌نمایش فیلتر رنگ</h1>
+				<p>این فقط پیش‌نمایش است و هنوز روی سایت اعمال نشده. روی رنگ‌ها بزن تا قیمت‌ها عوض شوند. داده از جدول واقعی ست شیرآلات ماهان مدل اسپانیا است.</p>
+			</div>
+			<span class="preview-tag">پیشنهاد طراحی، قبل از پیاده‌سازی</span>
+		</div>
+
+		<div class="stage">
+			<div class="stage-note">اگر کالا رنگ‌بندی داشته باشد، این نوار رنگ زیر عنوان جدول می‌آید. رنگ صفحه محصول هم اگر از قبل انتخاب شده باشد، همین‌جا فعال می‌ماند.</div>
+			<div class="ept-modal" id="ept-modal">
+				<div class="ept-dialog" role="dialog" aria-labelledby="ept-title">
+					<button type="button" class="ept-close" aria-label="بستن جدول">
+						<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+							<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+						</svg>
+					</button>
+					<div class="ept-brand">
+						<span class="ept-logo-plate">
+							<img class="ept-logo" src="https://haypera1.com/wp-content/uploads/2022/05/logo-1-1.png" alt="هایپر ساختمانی ایوان">
+						</span>
+						<div>
+							<strong>هایپر ساختمانی ایوان</strong>
+							<span>جدول قیمت محصولات</span>
+						</div>
+					</div>
+					<div class="ept-head">
+						<h2 id="ept-title">لیست قیمت محصولات ما</h2>
+						<p class="ept-sub" id="ept-sub">قیمت‌ها برای رنگ سفید</p>
+					</div>
+					<div class="ept-filters" id="ept-filters" role="group" aria-label="فیلتر رنگ">
+						<span class="ept-filters-label">رنگ</span>
+						<button type="button" class="ept-chip is-active" data-color="white">
+							<span class="ept-dot" style="background:#fafbff" aria-hidden="true"></span>
+							سفید
+						</button>
+						<button type="button" class="ept-chip" data-color="golden">
+							<span class="ept-dot" style="background:#efbf04" aria-hidden="true"></span>
+							طلایی
+						</button>
+						<button type="button" class="ept-chip" data-color="chrome">
+							<span class="ept-dot" style="background:#c0c0c0" aria-hidden="true"></span>
+							کروم
+						</button>
+					</div>
+					<div class="ept-table-wrap">
+						<table class="ept-table">
+							<thead>
+								<tr>
+									<th>شرح کالا</th>
+									<th>قیمت نقدی</th>
+									<th>قیمت اعتباری</th>
+									<th>قیمت اقساطی</th>
+								</tr>
+							</thead>
+							<tbody id="ept-rows"></tbody>
+						</table>
+					</div>
+					<p class="ept-note"><span>!</span><em>قیمت‌ها به تومان است و مطابق آخرین به‌روزرسانی فروشگاه نمایش داده می‌شود.</em></p>
+					<div class="ept-foot">
+						<strong>هایپر ساختمانی ایوان</strong>
+						<span>قیمت نقدی، اعتباری و اقساطی</span>
+					</div>
+				</div>
+			</div>
+		</div>
+		<p class="hint">پیشنهاد: فیلتر فقط وقتی دیده شود که کالاهای جدول رنگ‌بندی داشته باشند. اگر محصولی آن رنگ را نداشته باشد، ردیفش حذف نمی‌شود و دوباره کمترین قیمت را با «از» نشان می‌دهد.</p>
+	</div>
+
+	<script>
+		var DATA = {
+			"": {
+				sub: "رنگی انتخاب نشده؛ کمترین قیمت هر کالا نمایش داده شده است.",
+				rows: [
+					["ست شیرآلات ماهان مدل اسپانیا", "از ۲۳,۶۸۰,۰۰۰", "۲۶,۰۴۸,۰۰۰", "۲۷,۲۳۲,۰۰۰"],
+					["شیر حمام ماهان مدل اسپانیا", "از ۶,۶۲۰,۰۰۰", "۷,۲۸۲,۰۰۰", "۷,۶۱۳,۰۰۰"],
+					["شیر توالت ماهان مدل اسپانیا", "از ۵,۷۶۰,۰۰۰", "۶,۳۳۶,۰۰۰", "۶,۶۲۴,۰۰۰"],
+					["شیر روشویی ماهان مدل اسپانیا", "از ۵,۵۵۰,۰۰۰", "۶,۱۰۵,۰۰۰", "۶,۳۸۲,۵۰۰"],
+					["شیر ظرفشویی ماهان مدل اسپانیا", "از ۵,۷۶۰,۰۰۰", "۶,۳۳۶,۰۰۰", "۶,۶۲۴,۰۰۰"]
+				]
+			},
+			white: {
+				sub: "قیمت‌ها برای رنگ سفید",
+				rows: [
+					["ست شیرآلات ماهان مدل اسپانیا", "۲۷,۴۲۰,۰۰۰", "۳۰,۱۶۲,۰۰۰", "۳۱,۵۳۳,۰۰۰"],
+					["شیر حمام ماهان مدل اسپانیا", "۷,۶۸۰,۰۰۰", "۸,۴۴۸,۰۰۰", "۸,۸۳۲,۰۰۰"],
+					["شیر توالت ماهان مدل اسپانیا", "۶,۷۲۰,۰۰۰", "۷,۳۹۲,۰۰۰", "۷,۷۲۸,۰۰۰"],
+					["شیر روشویی ماهان مدل اسپانیا", "۶,۴۰۰,۰۰۰", "۷,۰۴۰,۰۰۰", "۷,۳۶۰,۰۰۰"],
+					["شیر ظرفشویی ماهان مدل اسپانیا", "۶,۶۲۰,۰۰۰", "۷,۲۸۲,۰۰۰", "۷,۶۱۳,۰۰۰"]
+				]
+			},
+			golden: {
+				sub: "قیمت‌ها برای رنگ طلایی",
+				rows: [
+					["ست شیرآلات ماهان مدل اسپانیا", "۲۸,۸۰۰,۰۰۰", "۳۱,۶۸۰,۰۰۰", "۳۳,۱۲۰,۰۰۰"],
+					["شیر حمام ماهان مدل اسپانیا", "۷,۹۰۰,۰۰۰", "۸,۶۹۰,۰۰۰", "۹,۰۸۵,۰۰۰"],
+					["شیر توالت ماهان مدل اسپانیا", "۷,۰۴۰,۰۰۰", "۷,۷۴۴,۰۰۰", "۸,۰۹۶,۰۰۰"],
+					["شیر روشویی ماهان مدل اسپانیا", "۶,۵۱۰,۰۰۰", "۷,۱۶۱,۰۰۰", "۷,۴۸۶,۵۰۰"],
+					["شیر ظرفشویی ماهان مدل اسپانیا", "۷,۳۶۰,۰۰۰", "۸,۰۹۶,۰۰۰", "۸,۴۶۴,۰۰۰"]
+				]
+			},
+			chrome: {
+				sub: "قیمت‌ها برای رنگ کروم",
+				rows: [
+					["ست شیرآلات ماهان مدل اسپانیا", "۲۳,۶۸۰,۰۰۰", "۲۶,۰۴۸,۰۰۰", "۲۷,۲۳۲,۰۰۰"],
+					["شیر حمام ماهان مدل اسپانیا", "۶,۶۲۰,۰۰۰", "۷,۲۸۲,۰۰۰", "۷,۶۱۳,۰۰۰"],
+					["شیر توالت ماهان مدل اسپانیا", "۵,۷۶۰,۰۰۰", "۶,۳۳۶,۰۰۰", "۶,۶۲۴,۰۰۰"],
+					["شیر روشویی ماهان مدل اسپانیا", "۵,۵۵۰,۰۰۰", "۶,۱۰۵,۰۰۰", "۶,۳۸۲,۵۰۰"],
+					["شیر ظرفشویی ماهان مدل اسپانیا", "۵,۷۶۰,۰۰۰", "۶,۳۳۶,۰۰۰", "۶,۶۲۴,۰۰۰"]
+				]
+			}
+		};
+
+		function render(color) {
+			var pack = DATA[color] || DATA.white;
+			document.getElementById("ept-sub").textContent = pack.sub;
+			document.getElementById("ept-rows").innerHTML = pack.rows.map(function (row) {
+				return "<tr><td>" + row[0] + "</td><td>" + row[1] + "</td><td>" + row[2] + "</td><td>" + row[3] + "</td></tr>";
+			}).join("");
+			document.querySelectorAll(".ept-chip").forEach(function (chip) {
+				chip.classList.toggle("is-active", chip.getAttribute("data-color") === color);
+			});
+		}
+
+		document.getElementById("ept-filters").addEventListener("click", function (event) {
+			var chip = event.target.closest(".ept-chip");
+			if (!chip) return;
+			render(chip.getAttribute("data-color") || "white");
+		});
+
+		render("white");
+	</script>
+</body>
+</html>

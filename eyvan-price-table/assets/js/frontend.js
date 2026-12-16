@@ -5,6 +5,9 @@
 	var modal = null;
 	var lastFocus = null;
 	var currentColor = "";
+	var colorLocked = false;
+	var currentProductId = 0;
+	var lastColors = [];
 
 	function ready(fn) {
 		if (document.readyState === "loading") {
@@ -18,20 +21,92 @@
 		return (root || document).querySelector(sel);
 	}
 
+	function productForm() {
+		var scopes = [
+			".elementor-widget-woocommerce-product-add-to-cart",
+			".elementor-add-to-cart",
+			".product .summary",
+			"div.product"
+		];
+		var i;
+		for (i = 0; i < scopes.length; i++) {
+			var scope = document.querySelector(scopes[i]);
+			var form = scope ? scope.querySelector("form.variations_form") : null;
+			if (form) {
+				return form;
+			}
+		}
+		return document.querySelector("form.variations_form");
+	}
+
 	function selectedColor() {
-		var select = document.querySelector('form.variations_form select[name="attribute_pa_color"]');
+		var form = productForm();
+		var root = form || document;
+		var select = root.querySelector('select[name="attribute_pa_color"]');
 		if (select && select.value) {
 			return select.value;
 		}
-		var checked = document.querySelector('form.variations_form input[name="attribute_pa_color"]:checked');
+		var checked = root.querySelector('input[name="attribute_pa_color"]:checked');
 		if (checked && checked.value) {
 			return checked.value;
 		}
-		var swatch = document.querySelector(".variable-item.selected[data-value], .swatch.selected[data-value]");
-		if (swatch && swatch.getAttribute("data-value")) {
-			return swatch.getAttribute("data-value");
+		var swatch = root.querySelector(".vi-wpvs-option-wrap-selected[data-attribute_value], .variable-item.selected[data-value], .swatch.selected[data-value]");
+		if (swatch) {
+			return swatch.getAttribute("data-attribute_value") || swatch.getAttribute("data-value") || "";
 		}
-		return currentColor || "";
+		return "";
+	}
+
+	function defaultColor(colors) {
+		if (!colors || !colors.length) {
+			return "";
+		}
+		var page = selectedColor();
+		var i;
+		if (page) {
+			for (i = 0; i < colors.length; i++) {
+				if (chipMatches(page, colors[i])) {
+					return colors[i].slug;
+				}
+			}
+		}
+		return colors[0].slug || "";
+	}
+
+	function activeColor() {
+		if (colorLocked && currentColor) {
+			return currentColor;
+		}
+		if (currentColor) {
+			return currentColor;
+		}
+		return selectedColor();
+	}
+
+	function normalizeColor(value) {
+		var text = String(value == null ? "" : value);
+		try {
+			text = decodeURIComponent(text);
+		} catch (err) {
+			text = text.replace(/%[0-9a-f]{2}/gi, function (chunk) {
+				try {
+					return decodeURIComponent(chunk);
+				} catch (inner) {
+					return chunk;
+				}
+			});
+		}
+		return text.replace(/ي/g, "ی").replace(/ك/g, "ک").trim().toLowerCase();
+	}
+
+	function colorsMatch(left, right) {
+		var a = normalizeColor(left);
+		var b = normalizeColor(right);
+		return !!a && a === b;
+	}
+
+	function chipMatches(color, item) {
+		return colorsMatch(color, item.slug) || colorsMatch(color, item.name);
 	}
 
 	function shouldAutoOpen() {
@@ -53,6 +128,83 @@
 		}
 	}
 
+	function safeColor(value) {
+		var text = String(value || "");
+		if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(text)) {
+			return text;
+		}
+		if (/^rgba?\([\d\s.,%]+\)$/i.test(text)) {
+			return text;
+		}
+		return "#d9d4d0";
+	}
+
+	function pageSwatchColor(item) {
+		var form = productForm();
+		if (!form) {
+			return "";
+		}
+		var wraps = form.querySelectorAll(".vi-wpvs-option-wrap[data-attribute_value]");
+		var i;
+		for (i = 0; i < wraps.length; i++) {
+			var value = wraps[i].getAttribute("data-attribute_value") || "";
+			var label = wraps[i].getAttribute("data-attribute_label") || "";
+			if (!chipMatches(value, item) && !chipMatches(label, item)) {
+				continue;
+			}
+			var dot = wraps[i].querySelector(".vi-wpvs-option-color");
+			if (!dot) {
+				continue;
+			}
+			return dot.getAttribute("data-option_color") || "";
+		}
+		return "";
+	}
+
+	function dotStyle(item) {
+		var hex = safeColor(pageSwatchColor(item) || item.hex);
+		var hex2 = item.hex2 ? safeColor(item.hex2) : "";
+		if (hex2 && hex2 !== "#d9d4d0") {
+			return "background:linear-gradient(135deg," + hex + " 50%," + hex2 + " 50%)";
+		}
+		return "background:" + hex;
+	}
+
+	function renderFilters(data) {
+		var box = qs("#ept-filters");
+		if (!box) {
+			return;
+		}
+		lastColors = data && data.colors ? data.colors : [];
+		if (!lastColors.length) {
+			box.hidden = true;
+			box.innerHTML = "";
+			return;
+		}
+
+		var active = currentColor || defaultColor(lastColors);
+		var matched = false;
+		lastColors.forEach(function (item) {
+			if (chipMatches(active, item)) {
+				matched = true;
+			}
+		});
+		if (!matched) {
+			active = lastColors[0].slug || "";
+		}
+
+		var html = '<span class="ept-filters-label">رنگ</span>';
+		lastColors.forEach(function (item) {
+			var on = chipMatches(active, item);
+			html += '<button type="button" class="ept-chip' + (on ? " is-active" : "") + '" data-ept-color="' + escapeHtml(item.slug) + '" aria-pressed="' + (on ? "true" : "false") + '">';
+			html += '<span class="ept-dot" style="' + dotStyle(item) + '" aria-hidden="true"></span>';
+			html += escapeHtml(item.name) + "</button>";
+		});
+
+		box.innerHTML = html;
+		box.hidden = false;
+	}
+
 	function render(data) {
 		var title = qs("#ept-title");
 		var sub = qs("#ept-sub");
@@ -64,15 +216,21 @@
 		if (note && data.footer_note) {
 			note.textContent = data.footer_note;
 		}
+		if (data.color) {
+			currentColor = data.color;
+		} else if (data.colors && data.colors.length) {
+			currentColor = defaultColor(data.colors);
+		} else {
+			currentColor = "";
+		}
 		if (sub) {
-			if (data.color_label && data.color_matched) {
+			if (data.color_label && (data.color_matched || (data.colors && data.colors.length))) {
 				sub.textContent = "قیمت‌ها برای رنگ " + data.color_label;
-			} else if (data.from_price) {
-				sub.textContent = "رنگی انتخاب نشده؛ کمترین قیمت هر کالا نمایش داده شده است.";
 			} else {
 				sub.textContent = "";
 			}
 		}
+		renderFilters(data);
 		if (!body) {
 			return;
 		}
@@ -99,10 +257,11 @@
 	}
 
 	function load(productId) {
-		var color = selectedColor();
+		currentProductId = productId || currentProductId || cfg.productId;
+		var color = activeColor();
 		currentColor = color;
 		setBusy("در حال بارگذاری…");
-		var url = cfg.rest + productId + (color ? "?color=" + encodeURIComponent(color) : "");
+		var url = cfg.rest + currentProductId + (color ? "?color=" + encodeURIComponent(color) : "");
 		fetch(url, { credentials: "same-origin" })
 			.then(function (res) {
 				if (!res.ok) {
@@ -121,6 +280,8 @@
 		if (!modal) {
 			return;
 		}
+		colorLocked = false;
+		currentColor = selectedColor();
 		lastFocus = document.activeElement;
 		modal.hidden = false;
 		document.body.classList.add("ept-lock");
@@ -175,6 +336,18 @@
 		placeButton();
 
 		document.addEventListener("click", function (event) {
+			var chip = event.target.closest("[data-ept-color]");
+			if (chip && modal && modal.contains(chip)) {
+				event.preventDefault();
+				var next = chip.getAttribute("data-ept-color") || "";
+				if (!next) {
+					return;
+				}
+				colorLocked = true;
+				currentColor = next;
+				load(currentProductId || cfg.productId);
+				return;
+			}
 			var openBtn = event.target.closest("[data-ept-open]");
 			if (openBtn) {
 				event.preventDefault();
@@ -194,17 +367,29 @@
 
 		if (window.jQuery) {
 			window.jQuery(document.body).on("found_variation", "form.variations_form", function (event, variation) {
+				var form = productForm();
+				if (form && event.target !== form) {
+					return;
+				}
+				colorLocked = false;
 				if (variation && variation.attributes && variation.attributes.attribute_pa_color) {
 					currentColor = variation.attributes.attribute_pa_color;
+				} else {
+					currentColor = selectedColor();
 				}
 				if (modal && !modal.hidden) {
-					load(cfg.productId);
+					load(currentProductId || cfg.productId);
 				}
 			});
-			window.jQuery(document.body).on("reset_data hide_variation", "form.variations_form", function () {
-				currentColor = "";
+			window.jQuery(document.body).on("reset_data hide_variation", "form.variations_form", function (event) {
+				var form = productForm();
+				if (form && event.target !== form) {
+					return;
+				}
+				colorLocked = false;
+				currentColor = defaultColor(lastColors);
 				if (modal && !modal.hidden) {
-					load(cfg.productId);
+					load(currentProductId || cfg.productId);
 				}
 			});
 		}

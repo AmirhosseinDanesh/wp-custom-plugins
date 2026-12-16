@@ -172,6 +172,7 @@ class EPT_Frontend {
 					<h2 id="ept-title"><?php echo esc_html( $settings['modal_title'] ); ?></h2>
 					<p class="ept-sub" id="ept-sub"></p>
 				</div>
+				<div class="ept-filters" id="ept-filters" hidden role="group" aria-label="فیلتر رنگ"></div>
 				<div class="ept-table-wrap">
 					<table class="ept-table">
 						<thead>

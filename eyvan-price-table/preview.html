@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>پیش‌نمایش جدول قیمت</title>
-	<link rel="stylesheet" href="assets/css/frontend.css">
+	<link rel="stylesheet" href="assets/css/frontend.css?v=1.0.6b">
 	<style>
 		body { margin: 0; background: #f4f1ef; font-family: Tahoma, sans-serif; }
 		.page { max-width: 980px; margin: 40px auto; background: #fff; border-radius: 16px; padding: 28px; }
@@ -46,8 +46,9 @@
 			</div>
 			<div class="ept-head">
 				<h2 id="ept-title">لیست قیمت محصولات ما</h2>
-				<p class="ept-sub">قیمت‌ها برای رنگ کروم</p>
+				<p class="ept-sub" id="ept-sub">قیمت‌ها برای رنگ سفید</p>
 			</div>
+			<div class="ept-filters" id="ept-filters" role="group" aria-label="فیلتر رنگ"></div>
 			<div class="ept-table-wrap">
 				<table class="ept-table">
 					<thead>
@@ -58,32 +59,7 @@
 							<th>قیمت اقساطی</th>
 						</tr>
 					</thead>
-					<tbody>
-						<tr>
-							<td>شیر روشویی ماهان مدل اسپانیا</td>
-							<td>۵,۵۵۰,۰۰۰</td>
-							<td>۶,۹۳۷,۵۰۰</td>
-							<td>۷,۴۹۲,۵۰۰</td>
-						</tr>
-						<tr>
-							<td>شیر حمام ماهان مدل اسپانیا</td>
-							<td>۶,۶۲۰,۰۰۰</td>
-							<td>۸,۲۷۵,۰۰۰</td>
-							<td>۸,۹۳۷,۰۰۰</td>
-						</tr>
-						<tr>
-							<td>شیر توالت ماهان مدل اسپانیا</td>
-							<td>۵,۷۶۰,۰۰۰</td>
-							<td>۷,۲۰۰,۰۰۰</td>
-							<td>۷,۷۷۶,۰۰۰</td>
-						</tr>
-						<tr>
-							<td>شیر ظرفشویی ماهان مدل اسپانیا</td>
-							<td>۵,۷۶۰,۰۰۰</td>
-							<td>۷,۲۰۰,۰۰۰</td>
-							<td>۷,۷۷۶,۰۰۰</td>
-						</tr>
-					</tbody>
+					<tbody id="ept-rows"></tbody>
 				</table>
 			</div>
 			<p class="ept-note"><span>!</span><em>قیمت‌ها به تومان است و مطابق آخرین به‌روزرسانی فروشگاه نمایش داده می‌شود.</em></p>
@@ -93,5 +69,72 @@
 			</div>
 		</div>
 	</div>
+	<script>
+		var DATA = {
+			"": {
+				sub: "رنگی انتخاب نشده؛ کمترین قیمت هر کالا نمایش داده شده است.",
+				rows: [
+					["ست شیرآلات ماهان مدل اسپانیا", "از ۲۳,۶۸۰,۰۰۰", "۲۶,۰۴۸,۰۰۰", "۲۷,۲۳۲,۰۰۰"],
+					["شیر حمام ماهان مدل اسپانیا", "از ۶,۶۲۰,۰۰۰", "۷,۲۸۲,۰۰۰", "۷,۶۱۳,۰۰۰"],
+					["شیر توالت ماهان مدل اسپانیا", "از ۵,۷۶۰,۰۰۰", "۶,۳۳۶,۰۰۰", "۶,۶۲۴,۰۰۰"],
+					["شیر روشویی ماهان مدل اسپانیا", "از ۵,۵۵۰,۰۰۰", "۶,۱۰۵,۰۰۰", "۶,۳۸۲,۵۰۰"],
+					["شیر ظرفشویی ماهان مدل اسپانیا", "از ۵,۷۶۰,۰۰۰", "۶,۳۳۶,۰۰۰", "۶,۶۲۴,۰۰۰"]
+				]
+			},
+			"سفید": {
+				sub: "قیمت‌ها برای رنگ سفید",
+				rows: [
+					["ست شیرآلات ماهان مدل اسپانیا", "۲۷,۴۲۰,۰۰۰", "۳۰,۱۶۲,۰۰۰", "۳۱,۵۳۳,۰۰۰"],
+					["شیر حمام ماهان مدل اسپانیا", "۷,۶۸۰,۰۰۰", "۸,۴۴۸,۰۰۰", "۸,۸۳۲,۰۰۰"],
+					["شیر توالت ماهان مدل اسپانیا", "۶,۷۲۰,۰۰۰", "۷,۳۹۲,۰۰۰", "۷,۷۲۸,۰۰۰"],
+					["شیر روشویی ماهان مدل اسپانیا", "۶,۴۰۰,۰۰۰", "۷,۰۴۰,۰۰۰", "۷,۳۶۰,۰۰۰"],
+					["شیر ظرفشویی ماهان مدل اسپانیا", "۶,۶۲۰,۰۰۰", "۷,۲۸۲,۰۰۰", "۷,۶۱۳,۰۰۰"]
+				]
+			},
+			golden: {
+				sub: "قیمت‌ها برای رنگ طلایی",
+				rows: [
+					["ست شیرآلات ماهان مدل اسپانیا", "۲۸,۸۰۰,۰۰۰", "۳۱,۶۸۰,۰۰۰", "۳۳,۱۲۰,۰۰۰"],
+					["شیر حمام ماهان مدل اسپانیا", "۷,۹۰۰,۰۰۰", "۸,۶۹۰,۰۰۰", "۹,۰۸۵,۰۰۰"],
+					["شیر توالت ماهان مدل اسپانیا", "۷,۰۴۰,۰۰۰", "۷,۷۴۴,۰۰۰", "۸,۰۹۶,۰۰۰"],
+					["شیر روشویی ماهان مدل اسپانیا", "۶,۵۱۰,۰۰۰", "۷,۱۶۱,۰۰۰", "۷,۴۸۶,۵۰۰"],
+					["شیر ظرفشویی ماهان مدل اسپانیا", "۷,۳۶۰,۰۰۰", "۸,۰۹۶,۰۰۰", "۸,۴۶۴,۰۰۰"]
+				]
+			},
+			"کروم": {
+				sub: "قیمت‌ها برای رنگ کروم",
+				rows: [
+					["ست شیرآلات ماهان مدل اسپانیا", "۲۳,۶۸۰,۰۰۰", "۲۶,۰۴۸,۰۰۰", "۲۷,۲۳۲,۰۰۰"],
+					["شیر حمام ماهان مدل اسپانیا", "۶,۶۲۰,۰۰۰", "۷,۲۸۲,۰۰۰", "۷,۶۱۳,۰۰۰"],
+					["شیر توالت ماهان مدل اسپانیا", "۵,۷۶۰,۰۰۰", "۶,۳۳۶,۰۰۰", "۶,۶۲۴,۰۰۰"],
+					["شیر روشویی ماهان مدل اسپانیا", "۵,۵۵۰,۰۰۰", "۶,۱۰۵,۰۰۰", "۶,۳۸۲,۵۰۰"],
+					["شیر ظرفشویی ماهان مدل اسپانیا", "۵,۷۶۰,۰۰۰", "۶,۳۳۶,۰۰۰", "۶,۶۲۴,۰۰۰"]
+				]
+			}
+		};
+		var colors = [
+			{ slug: "سفید", name: "سفید", hex: "#fafbff" },
+			{ slug: "golden", name: "طلایی", hex: "#efbf04" },
+			{ slug: "کروم", name: "کروم", hex: "#c0c0c0" }
+		];
+		function render(color) {
+			var pack = DATA[color] || DATA["سفید"];
+			document.getElementById("ept-sub").textContent = pack.sub;
+			document.getElementById("ept-rows").innerHTML = pack.rows.map(function (row) {
+				return "<tr><td>" + row[0] + "</td><td>" + row[1] + "</td><td>" + row[2] + "</td><td>" + row[3] + "</td></tr>";
+			}).join("");
+			var html = '<span class="ept-filters-label">رنگ</span>';
+			colors.forEach(function (item) {
+				html += '<button type="button" class="ept-chip' + (item.slug === color ? " is-active" : "") + '" data-ept-color="' + item.slug + '"><span class="ept-dot" style="background:' + item.hex + '" aria-hidden="true"></span>' + item.name + "</button>";
+			});
+			document.getElementById("ept-filters").innerHTML = html;
+		}
+		document.getElementById("ept-filters").addEventListener("click", function (event) {
+			var chip = event.target.closest("[data-ept-color]");
+			if (!chip) return;
+			render(chip.getAttribute("data-ept-color") || "سفید");
+		});
+		render("سفید");
+	</script>
 </body>
 </html>

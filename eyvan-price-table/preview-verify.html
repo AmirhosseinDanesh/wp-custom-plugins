@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+	<meta charset="utf-8">
+	<title>verify</title>
+	<link rel="stylesheet" href="assets/css/frontend.css?v=1.0.6c">
+</head>
+<body>
+	<button type="button" class="ept-open" data-ept-open data-product-id="14247">جدول قیمت</button>
+	<div class="ept-modal" id="ept-modal" hidden>
+		<div class="ept-backdrop" data-ept-close></div>
+		<div class="ept-dialog">
+			<button type="button" class="ept-close" data-ept-close>بستن</button>
+			<h2 id="ept-title"></h2>
+			<p class="ept-sub" id="ept-sub"></p>
+			<div class="ept-filters" id="ept-filters" hidden></div>
+			<table><tbody id="ept-rows"></tbody></table>
+			<p class="ept-note"><em></em></p>
+		</div>
+	</div>
+	<script>
+		window.eptTable = {
+			rest: "/mock/table/",
+			productId: 14247,
+			param: "price_table",
+			value: "1",
+			autoButton: false,
+			buttonHtml: "",
+			isProduct: false
+		};
+		window.__eptRequests = [];
+		var COLORS = [
+			{ slug: "سفید", name: "سفید", hex: "#fafbff", hex2: "" },
+			{ slug: "golden", name: "طلایی", hex: "#efbf04", hex2: "" },
+			{ slug: "کروم", name: "کروم", hex: "#c0c0c0", hex2: "" }
+		];
+		window.fetch = function (url) {
+			window.__eptRequests.push(String(url));
+			var color = "";
+			var q = String(url).split("?")[1] || "";
+			if (q.indexOf("color=") === 0) {
+				color = decodeURIComponent(q.slice(6));
+			}
+			var colors = window.__eptNoColors ? [] : COLORS;
+			if (colors.length && !color) {
+				color = colors[0].slug;
+			}
+			var label = color === "golden" ? "طلایی" : color;
+			var payload = {
+				title: "لیست قیمت محصولات ما",
+				footer_note: "note",
+				color: color,
+				color_label: label,
+				color_matched: !!color,
+				from_price: !color,
+				colors: colors,
+				rows: [{ name: "کالا", cash_label: color ? "۱۰۰" : "از ۱۰۰", credit_label: "۱۱۰", install_label: "۱۲۰" }]
+			};
+			return Promise.resolve({
+				ok: true,
+				json: function () { return Promise.resolve(payload); }
+			});
+		};
+	</script>
+	<script src="assets/js/frontend.js?v=1.0.6c"></script>
+</body>
+</html>
