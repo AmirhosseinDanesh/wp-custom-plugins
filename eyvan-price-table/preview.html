@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>پیش‌نمایش جدول قیمت</title>
+	<link rel="stylesheet" href="assets/css/frontend.css">
+	<style>
+		body { margin: 0; background: #f4f1ef; font-family: Tahoma, sans-serif; }
+		.page { max-width: 980px; margin: 40px auto; background: #fff; border-radius: 16px; padding: 28px; }
+		h1 { font-size: 22px; color: #3c3d37; }
+		.ept-modal { position: relative; inset: auto; padding: 24px 0; background: transparent; }
+		.ept-backdrop { display: none; }
+		.ept-dialog { margin: 0 auto; }
+	</style>
+</head>
+<body>
+	<div class="page">
+		<h1>ست شیرآلات ماهان مدل اسپانیا</h1>
+		<button type="button" class="ept-open">
+			<span class="ept-open-icon" aria-hidden="true">
+				<svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+					<rect x="3" y="4" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+					<path d="M3 9h18M9 9v11M3 14.5h18" stroke="currentColor" stroke-width="1.8"/>
+				</svg>
+			</span>
+			<span>جدول قیمت</span>
+		</button>
+	</div>
+
+	<div class="ept-modal" id="ept-modal">
+		<div class="ept-dialog" role="dialog" aria-labelledby="ept-title">
+			<button type="button" class="ept-close" aria-label="بستن جدول">
+				<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+					<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+				</svg>
+			</button>
+			<div class="ept-brand">
+				<span class="ept-logo-plate">
+					<img class="ept-logo" src="https://haypera1.com/wp-content/uploads/2022/05/logo-1-1.png" alt="هایپر ساختمانی ایوان">
+				</span>
+				<div>
+					<strong>هایپر ساختمانی ایوان</strong>
+					<span>جدول قیمت محصولات</span>
+				</div>
+			</div>
+			<div class="ept-head">
+				<h2 id="ept-title">لیست قیمت محصولات ما</h2>
+				<p class="ept-sub">قیمت‌ها برای رنگ کروم</p>
+			</div>
+			<div class="ept-table-wrap">
+				<table class="ept-table">
+					<thead>
+						<tr>
+							<th>شرح کالا</th>
+							<th>قیمت نقدی</th>
+							<th>قیمت اعتباری</th>
+							<th>قیمت اقساطی</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>شیر روشویی ماهان مدل اسپانیا</td>
+							<td>۵,۵۵۰,۰۰۰</td>
+							<td>۶,۹۳۷,۵۰۰</td>
+							<td>۷,۴۹۲,۵۰۰</td>
+						</tr>
+						<tr>
+							<td>شیر حمام ماهان مدل اسپانیا</td>
+							<td>۶,۶۲۰,۰۰۰</td>
+							<td>۸,۲۷۵,۰۰۰</td>
+							<td>۸,۹۳۷,۰۰۰</td>
+						</tr>
+						<tr>
+							<td>شیر توالت ماهان مدل اسپانیا</td>
+							<td>۵,۷۶۰,۰۰۰</td>
+							<td>۷,۲۰۰,۰۰۰</td>
+							<td>۷,۷۷۶,۰۰۰</td>
+						</tr>
+						<tr>
+							<td>شیر ظرفشویی ماهان مدل اسپانیا</td>
+							<td>۵,۷۶۰,۰۰۰</td>
+							<td>۷,۲۰۰,۰۰۰</td>
+							<td>۷,۷۷۶,۰۰۰</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<p class="ept-note"><span>!</span><em>قیمت‌ها به تومان است و مطابق آخرین به‌روزرسانی فروشگاه نمایش داده می‌شود.</em></p>
+			<div class="ept-foot">
+				<strong>هایپر ساختمانی ایوان</strong>
+				<span>قیمت نقدی، اعتباری و اقساطی</span>
+			</div>
+		</div>
+	</div>
+</body>
+</html>

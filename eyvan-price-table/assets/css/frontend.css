@@ -1,0 +1,335 @@
+.ept-open-wrap {
+	margin: 0 0 14px;
+}
+
+.ept-open {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	border: 1px solid #ece7e4;
+	background: #fff;
+	color: #3c3d37;
+	border-radius: 12px;
+	padding: 10px 14px;
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	cursor: pointer;
+	line-height: 1.4;
+}
+
+.ept-open:hover,
+.ept-open:focus-visible {
+	border-color: #ec1f24;
+	color: #ec1f24;
+	outline: none;
+}
+
+.ept-open-icon {
+	display: inline-flex;
+	color: #ec1f24;
+}
+
+body.ept-lock {
+	overflow: hidden;
+}
+
+.ept-modal[hidden] {
+	display: none !important;
+}
+
+.ept-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 18px;
+}
+
+.ept-backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(70, 74, 80, 0.42);
+}
+
+.ept-dialog {
+	position: relative;
+	width: min(920px, 100%);
+	max-height: min(88vh, 760px);
+	overflow: auto;
+	background: #fff;
+	border-radius: 22px;
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+	direction: rtl;
+	font-family: Iransans, danaFaNum, Tahoma, sans-serif;
+	color: #2b2c28;
+}
+
+.ept-modal .ept-close {
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	box-sizing: border-box;
+	width: 36px !important;
+	height: 36px !important;
+	min-width: 36px !important;
+	min-height: 36px !important;
+	max-width: 36px;
+	max-height: 36px;
+	padding: 0 !important;
+	margin: 0;
+	border: 0 !important;
+	border-radius: 50% !important;
+	background: #fff !important;
+	color: #3c3d37 !important;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	line-height: 1 !important;
+	cursor: pointer;
+	z-index: 2;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+	appearance: none;
+	-webkit-appearance: none;
+}
+
+.ept-modal .ept-close svg {
+	display: block;
+	width: 14px;
+	height: 14px;
+}
+
+.ept-brand {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	background: #5c6168;
+	color: #fff;
+	padding: 16px 22px 18px 58px;
+}
+
+.ept-logo-plate {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	background: #fff;
+	border-radius: 10px;
+	padding: 4px 8px;
+	max-width: 132px;
+}
+
+.ept-brand strong {
+	display: block;
+	font-family: Morabba, Iransans, sans-serif;
+	font-size: 18px;
+}
+
+.ept-brand span {
+	display: block;
+	margin-top: 2px;
+	color: #d7d7d7;
+	font-size: 12px;
+}
+
+.ept-modal .ept-logo {
+	display: block;
+	width: auto !important;
+	height: 28px !important;
+	max-width: 116px !important;
+	max-height: 28px !important;
+	object-fit: contain;
+}
+
+.ept-head {
+	padding: 18px 22px 8px;
+	position: relative;
+}
+
+.ept-head h2 {
+	margin: 0;
+	padding-right: 14px;
+	border-right: 4px solid #ec1f24;
+	font-family: Morabba, Iransans, sans-serif;
+	font-size: 22px;
+	line-height: 1.5;
+	color: #2b2c28;
+}
+
+.ept-sub {
+	margin: 8px 0 0;
+	color: #6b7168;
+	font-size: 13px;
+}
+
+.ept-table-wrap {
+	padding: 8px 18px 6px;
+	overflow-x: auto;
+}
+
+.ept-table {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	min-width: 560px;
+	overflow: hidden;
+	border-radius: 14px;
+}
+
+.ept-table th,
+.ept-table td {
+	padding: 12px 10px;
+	text-align: center;
+	font-size: 14px;
+	border-bottom: 1px solid #eeeae7;
+}
+
+.ept-table th {
+	background: #6a7078;
+	color: #fff;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.ept-table th:first-child,
+.ept-table td:first-child {
+	text-align: right;
+	padding-right: 16px;
+}
+
+.ept-table tbody tr:nth-child(even) td {
+	background: #f7f5f4;
+}
+
+.ept-table tbody tr:nth-child(odd) td {
+	background: #fff;
+}
+
+.ept-table td:first-child {
+	font-weight: 700;
+	color: #2b2c28;
+}
+
+.ept-table td {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.ept-empty {
+	text-align: center !important;
+	color: #6b7168;
+	font-weight: 500 !important;
+	white-space: normal !important;
+}
+
+.ept-note {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 10px 22px 16px;
+	color: #5f655e;
+	font-size: 12px;
+	line-height: 1.8;
+}
+
+.ept-note span {
+	flex: 0 0 18px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #ec1f24;
+	color: #fff;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-weight: 700;
+	margin-top: 2px;
+}
+
+.ept-note em {
+	font-style: normal;
+}
+
+.ept-foot {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	align-items: center;
+	background: #5c6168;
+	color: #fff;
+	padding: 14px 22px;
+	border-radius: 0 0 22px 22px;
+}
+
+.ept-foot strong {
+	font-family: Morabba, Iransans, sans-serif;
+	font-size: 14px;
+}
+
+.ept-foot span {
+	color: #d0d0d0;
+	font-size: 12px;
+}
+
+@media (max-width: 640px) {
+	.ept-brand {
+		align-items: center;
+		padding: 52px 16px 14px;
+	}
+
+	.ept-brand strong {
+		font-size: 15px;
+		white-space: nowrap;
+	}
+
+	.ept-modal .ept-logo {
+		height: 24px !important;
+		max-width: 104px !important;
+		max-height: 24px !important;
+	}
+
+	.ept-logo-plate {
+		max-width: 120px;
+	}
+
+	.ept-modal {
+		padding: 10px;
+		align-items: flex-end;
+	}
+
+	.ept-dialog {
+		max-height: 92vh;
+		border-radius: 18px 18px 12px 12px;
+	}
+
+	.ept-head h2 {
+		font-size: 18px;
+	}
+
+	.ept-table {
+		min-width: 0;
+	}
+
+	.ept-table th,
+	.ept-table td {
+		font-size: 11px;
+		padding: 9px 6px;
+		white-space: normal;
+	}
+
+	.ept-table th {
+		line-height: 1.45;
+	}
+
+	.ept-table td:not(:first-child) {
+		white-space: nowrap;
+	}
+
+	.ept-foot {
+		flex-direction: column;
+		align-items: flex-start;
+		border-radius: 0 0 12px 12px;
+	}
+}

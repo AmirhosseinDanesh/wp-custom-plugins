@@ -1,0 +1,136 @@
+.ept-admin {
+	max-width: 980px;
+}
+
+.ept-lead,
+.ept-help,
+.ept-panel-help {
+	color: #50575e;
+	line-height: 1.8;
+}
+
+.ept-card {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 12px;
+	padding: 18px 20px 8px;
+	margin: 16px 0;
+}
+
+.ept-card h2 {
+	margin: 0 0 8px;
+	font-size: 16px;
+}
+
+.ept-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+	margin: 14px 0;
+}
+
+.ept-grid label,
+.ept-check {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.ept-span-2 {
+	grid-column: 1 / -1;
+}
+
+.ept-grid input,
+.ept-grid select,
+.ept-grid textarea,
+.ept-qr-url {
+	width: 100%;
+	max-width: 100%;
+}
+
+.ept-grid small {
+	color: #646970;
+}
+
+.ept-check {
+	flex-direction: row;
+	align-items: flex-start;
+	margin: 0 0 12px;
+}
+
+.ept-preview {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 18px;
+	background: #f6f7f7;
+	border-radius: 10px;
+	padding: 12px 14px;
+	margin-bottom: 12px;
+}
+
+.ept-product-panel .ept-qr-url {
+	width: min(520px, 70%);
+	margin-left: 8px;
+}
+
+.ept-qr-box {
+	margin: 8px 12px 16px;
+	padding: 16px;
+	border: 1px solid #dcdcde;
+	border-radius: 12px;
+	background: #fff;
+	max-width: 420px;
+}
+
+.ept-qr-preview {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-height: 240px;
+	background: #fff;
+}
+
+.ept-qr-preview img {
+	width: 240px;
+	height: 240px;
+	image-rendering: pixelated;
+	background: #fff;
+}
+
+.ept-qr-actions {
+	display: flex;
+	gap: 8px;
+	justify-content: center;
+	margin-top: 12px;
+}
+
+.ept-picker-field .select2-container {
+	width: 100% !important;
+	max-width: 640px;
+}
+
+.ept-picker-field .select2-selection--multiple {
+	min-height: 46px;
+	border-radius: 8px;
+	padding: 4px;
+}
+
+.ept-picker-field .select2-selection__choice {
+	background: #f3f4f6 !important;
+	border: 1px solid #d5d8dc !important;
+	border-radius: 999px !important;
+	padding: 3px 8px 3px 22px !important;
+	margin: 4px !important;
+	cursor: grab;
+	color: #2b2c28;
+}
+
+.ept-picker-field .select2-selection__choice__remove {
+	margin-left: 4px;
+}
+
+@media (max-width: 782px) {
+	.ept-grid {
+		grid-template-columns: 1fr;
+	}
+}
