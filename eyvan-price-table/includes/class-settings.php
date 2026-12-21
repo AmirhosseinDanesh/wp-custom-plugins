@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin settings. Percentages and later options live here.
+ * Plugin settings: table display, QR link and connection info.
  *
  * @package EyvanPriceTable
  */
@@ -21,24 +21,42 @@ class EPT_Settings {
 	}
 
 	/**
-	 * Defaults. Percentages stay empty until the store sets them.
+	 * Defaults.
 	 *
 	 * @return array
 	 */
 	public static function defaults() {
 		return array(
-			'credit_percent'      => '',
-			'installment_percent' => '',
-			'round_to'            => '1',
-			'url_param'           => 'price_table',
-			'url_value'           => '1',
-			'modal_title'         => 'لیست قیمت محصولات ما',
-			'footer_note'         => 'قیمت‌ها به تومان است و مطابق آخرین به‌روزرسانی فروشگاه نمایش داده می‌شود.',
-			'button_text'         => 'جدول قیمت',
-			'auto_button'         => '1',
-			'show_set_row'        => '0',
-			'logo_url'            => 'https://haypera1.com/wp-content/uploads/2022/05/logo-1-1.png',
+			'url_param'    => 'price_table',
+			'url_value'    => '1',
+			'modal_title'  => 'لیست قیمت محصولات ما',
+			'footer_note'  => 'قیمت‌ها به تومان است و مطابق آخرین به‌روزرسانی فروشگاه نمایش داده می‌شود.',
+			'button_text'  => 'جدول قیمت',
+			'auto_button'  => '1',
+			'show_set_row' => '0',
+			'logo_url'     => 'https://haypera1.com/wp-content/uploads/2022/05/logo-1-1.png',
 		);
+	}
+
+	/**
+	 * Remove legacy percentage settings from stored option (2.0.0).
+	 */
+	public static function maybe_upgrade() {
+		$saved = get_option( EPT_OPTION, null );
+		if ( ! is_array( $saved ) ) {
+			return;
+		}
+		$legacy  = array( 'credit_percent', 'installment_percent', 'round_to' );
+		$changed = false;
+		foreach ( $legacy as $key ) {
+			if ( array_key_exists( $key, $saved ) ) {
+				unset( $saved[ $key ] );
+				$changed = true;
+			}
+		}
+		if ( $changed ) {
+			update_option( EPT_OPTION, $saved );
+		}
 	}
 
 	/**
@@ -63,18 +81,6 @@ class EPT_Settings {
 	public static function get( $key ) {
 		$all = self::all();
 		return isset( $all[ $key ] ) ? $all[ $key ] : null;
-	}
-
-	/**
-	 * Whether both percentages are filled.
-	 *
-	 * @return bool
-	 */
-	public static function percentages_ready() {
-		$credit = self::get( 'credit_percent' );
-		$inst   = self::get( 'installment_percent' );
-		return '' !== $credit && null !== $credit && is_numeric( $credit )
-			&& '' !== $inst && null !== $inst && is_numeric( $inst );
 	}
 
 	/**
@@ -107,7 +113,7 @@ class EPT_Settings {
 	}
 
 	/**
-	 * Sanitize settings. New fields can be added here later.
+	 * Sanitize settings.
 	 *
 	 * @param mixed $input Raw input.
 	 * @return array
@@ -117,16 +123,10 @@ class EPT_Settings {
 		$input    = is_array( $input ) ? $input : array();
 		$out      = $defaults;
 
-		$out['credit_percent']      = self::sanitize_percent( isset( $input['credit_percent'] ) ? $input['credit_percent'] : '' );
-		$out['installment_percent'] = self::sanitize_percent( isset( $input['installment_percent'] ) ? $input['installment_percent'] : '' );
-
-		$round = isset( $input['round_to'] ) ? (string) $input['round_to'] : '1';
-		$out['round_to'] = in_array( $round, array( '1', '100', '1000', '10000' ), true ) ? $round : '1';
-
-		$param = isset( $input['url_param'] ) ? sanitize_key( $input['url_param'] ) : 'price_table';
+		$param            = isset( $input['url_param'] ) ? sanitize_key( $input['url_param'] ) : 'price_table';
 		$out['url_param'] = $param ? $param : 'price_table';
 
-		$value = isset( $input['url_value'] ) ? sanitize_text_field( $input['url_value'] ) : '1';
+		$value            = isset( $input['url_value'] ) ? sanitize_text_field( $input['url_value'] ) : '1';
 		$out['url_value'] = '' !== $value ? $value : '1';
 
 		$out['modal_title'] = isset( $input['modal_title'] ) ? sanitize_text_field( $input['modal_title'] ) : $defaults['modal_title'];
@@ -135,7 +135,7 @@ class EPT_Settings {
 		$out['auto_button'] = empty( $input['auto_button'] ) ? '0' : '1';
 		$out['show_set_row'] = empty( $input['show_set_row'] ) ? '0' : '1';
 
-		$logo = isset( $input['logo_url'] ) ? esc_url_raw( trim( (string) $input['logo_url'] ) ) : '';
+		$logo            = isset( $input['logo_url'] ) ? esc_url_raw( trim( (string) $input['logo_url'] ) ) : '';
 		$out['logo_url'] = $logo ? $logo : $defaults['logo_url'];
 
 		if ( '' === $out['modal_title'] ) {
@@ -146,43 +146,6 @@ class EPT_Settings {
 		}
 
 		return $out;
-	}
-
-	/**
-	 * Percent may be empty, or a number from 0 to 1000.
-	 *
-	 * @param mixed $value Raw percent.
-	 * @return string
-	 */
-	private static function sanitize_percent( $value ) {
-		$value = is_string( $value ) || is_numeric( $value ) ? trim( (string) $value ) : '';
-		$value = str_replace( array( '٪', '%', ',', '،' ), array( '', '', '.', '.' ), $value );
-		$value = strtr(
-			$value,
-			array(
-				'۰' => '0',
-				'۱' => '1',
-				'۲' => '2',
-				'۳' => '3',
-				'۴' => '4',
-				'۵' => '5',
-				'۶' => '6',
-				'۷' => '7',
-				'۸' => '8',
-				'۹' => '9',
-			)
-		);
-		if ( '' === $value || ! is_numeric( $value ) ) {
-			return '';
-		}
-		$number = (float) $value;
-		if ( $number < 0 ) {
-			$number = 0;
-		}
-		if ( $number > 1000 ) {
-			$number = 1000;
-		}
-		return (string) $number;
 	}
 
 	/**
@@ -208,58 +171,10 @@ class EPT_Settings {
 		?>
 		<div class="wrap ept-admin" dir="rtl">
 			<h1>تنظیمات جدول قیمت</h1>
-			<p class="ept-lead">درصد قیمت اعتباری و اقساطی فقط از همین صفحه خوانده می‌شود. جدول، قیمت نقدی ووکامرس را مبنا می‌گیرد و این درصدها را روی آن اعمال می‌کند.</p>
-
-			<?php if ( ! self::percentages_ready() ) : ?>
-				<div class="notice notice-warning"><p>تا وقتی هر دو درصد را وارد و ذخیره نکنید، ستون‌های اعتباری و اقساطی در جدول خط تیره نشان می‌دهند.</p></div>
-			<?php endif; ?>
+			<p class="ept-lead">قیمت‌های نقدی از فیلدهای قیمت ووکامرس و قیمت‌های اعتباری و اقساطی از داده‌های ذخیره‌شده (همگام‌سازی با برنامهٔ اکسل یا ویرایش دستی محصول) خوانده می‌شوند. افزونه هیچ قیمتی را محاسبه نمی‌کند.</p>
 
 			<form method="post" action="options.php" class="ept-settings-form">
 				<?php settings_fields( 'ept_settings_group' ); ?>
-
-				<section class="ept-card">
-					<h2>قیمت‌گذاری</h2>
-					<p class="ept-help">قیمت اعتباری = قیمت نقدی × (۱ + درصد اعتباری ÷ ۱۰۰). همین فرمول برای قیمت اقساطی هم استفاده می‌شود.</p>
-					<div class="ept-grid">
-						<label>
-							<span>درصد قیمت اعتباری</span>
-							<input type="text" inputmode="decimal" name="<?php echo esc_attr( EPT_OPTION ); ?>[credit_percent]" value="<?php echo esc_attr( $s['credit_percent'] ); ?>" placeholder="مثلاً ۲۵" data-ept-percent="credit">
-							<small>درصد افزایش نسبت به قیمت نقدی</small>
-						</label>
-						<label>
-							<span>درصد قیمت اقساطی</span>
-							<input type="text" inputmode="decimal" name="<?php echo esc_attr( EPT_OPTION ); ?>[installment_percent]" value="<?php echo esc_attr( $s['installment_percent'] ); ?>" placeholder="مثلاً ۳۵" data-ept-percent="installment">
-							<small>درصد افزایش نسبت به قیمت نقدی</small>
-						</label>
-						<label>
-							<span>گرد کردن قیمت محاسبه‌شده</span>
-							<select name="<?php echo esc_attr( EPT_OPTION ); ?>[round_to]">
-								<?php
-								$rounds = array(
-									'1'     => 'بدون گرد کردن اضافه',
-									'100'   => 'تا ۱۰۰ تومان',
-									'1000'  => 'تا ۱٬۰۰۰ تومان',
-									'10000' => 'تا ۱۰٬۰۰۰ تومان',
-								);
-								foreach ( $rounds as $value => $label ) {
-									printf(
-										'<option value="%s"%s>%s</option>',
-										esc_attr( $value ),
-										selected( $s['round_to'], $value, false ),
-										esc_html( $label )
-									);
-								}
-								?>
-							</select>
-							<small>قیمت نقدی خود محصول گرد نمی‌شود.</small>
-						</label>
-					</div>
-					<div class="ept-preview" id="ept-formula-preview" data-sample="1000000">
-						<strong>نمونه با قیمت نقدی ۱٬۰۰۰٬۰۰۰ تومان</strong>
-						<span data-preview="credit">قیمت اعتباری: —</span>
-						<span data-preview="installment">قیمت اقساطی: —</span>
-					</div>
-				</section>
 
 				<section class="ept-card">
 					<h2>نمایش جدول</h2>
@@ -309,6 +224,31 @@ class EPT_Settings {
 
 				<?php submit_button( 'ذخیره تنظیمات' ); ?>
 			</form>
+
+			<section class="ept-card ept-connection-card">
+				<h2>اتصال برنامهٔ همگام‌ساز و جت‌انجین</h2>
+				<p class="ept-help">برنامهٔ دسکتاپ قیمت‌ها را از طریق مسیرهای زیر و همان کلیدهای REST ووکامرس می‌خواند و می‌نویسد. این افزونه پل ارتباطی سایت و برنامه است و نیازی به کلید جداگانه ندارد.</p>
+				<div class="ept-grid">
+					<label>
+						<span>آدرس REST قیمت‌ها</span>
+						<input type="text" dir="ltr" readonly value="<?php echo esc_attr( rest_url( 'wc/v3/ept-prices' ) ); ?>">
+					</label>
+					<label>
+						<span>آدرس وضعیت افزونه</span>
+						<input type="text" dir="ltr" readonly value="<?php echo esc_attr( rest_url( 'wc/v3/ept-prices/status' ) ); ?>">
+					</label>
+					<div class="ept-span-2 ept-meta-keys">
+						<span>کلیدهای متای قیمت‌ها (برای جت‌انجین و کدنویسی):</span>
+						<ul>
+							<li><code dir="ltr">_regular_price</code> و <code dir="ltr">_sale_price</code> — قیمت نقدی عادی و تخفیف (فیلدهای خود ووکامرس)</li>
+							<li><code dir="ltr"><?php echo esc_html( EPT_META_CREDIT_REGULAR ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_CREDIT_SALE ); ?></code> — قیمت اعتباری عادی و تخفیف</li>
+							<li><code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT_REGULAR ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT_SALE ); ?></code> — قیمت اقساطی عادی و تخفیف</li>
+							<li><code dir="ltr"><?php echo esc_html( EPT_META_CREDIT_FROM ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT_FROM ); ?></code> — خلاصهٔ «از» روی محصول متغیر</li>
+						</ul>
+						<p class="ept-help">در جت‌انجین از منبع Meta Field با همین کلیدها استفاده کنید. شورت‌کد نمایش قیمت: <code dir="ltr">[ept_price type="credit" id="0" label="yes"]</code> (نوع‌ها: cash، credit، installment). تابع کمکی: <code dir="ltr">ept_get_prices( $product_id )</code></p>
+					</div>
+				</div>
+			</section>
 		</div>
 		<?php
 	}

@@ -58,16 +58,6 @@
 	margin: 0 0 12px;
 }
 
-.ept-preview {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 12px 18px;
-	background: #f6f7f7;
-	border-radius: 10px;
-	padding: 12px 14px;
-	margin-bottom: 12px;
-}
-
 .ept-product-panel .ept-qr-url {
 	width: min(520px, 70%);
 	margin-left: 8px;
@@ -127,6 +117,67 @@
 
 .ept-picker-field .select2-selection__choice__remove {
 	margin-left: 4px;
+}
+
+.ept-prices-group .ept-prices-note span {
+	display: block;
+	max-width: 720px;
+	line-height: 1.9;
+	color: #50575e;
+}
+
+.ept-prices-group .ept-price-field input.short {
+	width: 220px;
+	max-width: 100%;
+}
+
+.ept-prices-group .ept-prices-sync span {
+	color: #50575e;
+}
+
+.ept-variations-table-wrap {
+	margin: 8px 12px 16px;
+	overflow-x: auto;
+}
+
+.ept-variations-table th,
+.ept-variations-table td {
+	text-align: right;
+	vertical-align: middle;
+}
+
+.ept-variations-table .ept-sync-cell,
+.ept-muted {
+	color: #646970;
+	font-size: 12px;
+}
+
+.ept-variation-prices {
+	clear: both;
+	padding: 4px 0 8px;
+	border-top: 1px dashed #dcdcde;
+	margin-top: 8px;
+}
+
+.ept-variation-prices .form-row {
+	margin-bottom: 8px;
+}
+
+.ept-variation-prices label {
+	font-size: 12px;
+	font-weight: 600;
+	display: block;
+	margin-bottom: 3px;
+}
+
+.ept-variation-prices input.short {
+	width: 100%;
+}
+
+.ept-variation-sync {
+	color: #646970;
+	font-size: 12px;
+	margin: 0 !important;
 }
 
 @media (max-width: 782px) {

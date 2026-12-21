@@ -1,6 +1,10 @@
 <?php
 /**
- * Price resolution for the table.
+ * Price resolution, storage helpers and display formatting.
+ *
+ * Prices are never calculated. Cash prices come from WooCommerce native
+ * fields and credit/installment prices come from the meta fields stored by
+ * the sync app (or edited manually in the product screen).
  *
  * @package EyvanPriceTable
  */
@@ -10,6 +14,569 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class EPT_Prices {
+
+	/**
+	 * Register price meta so they are available to REST and JetEngine.
+	 */
+	public static function register_meta() {
+		$keys = array(
+			EPT_META_CREDIT_REGULAR,
+			EPT_META_CREDIT_SALE,
+			EPT_META_INSTALLMENT_REGULAR,
+			EPT_META_INSTALLMENT_SALE,
+			EPT_META_CREDIT_FROM,
+			EPT_META_INSTALLMENT_FROM,
+		);
+		$args = array(
+			'type'              => 'string',
+			'single'            => true,
+			'show_in_rest'      => true,
+			'sanitize_callback' => array( __CLASS__, 'sanitize_meta_value' ),
+			'auth_callback'     => static function () {
+				return current_user_can( 'edit_products' );
+			},
+		);
+		foreach ( array( 'product', 'product_variation' ) as $post_type ) {
+			foreach ( $keys as $key ) {
+				register_post_meta( $post_type, $key, $args );
+			}
+		}
+	}
+
+	/**
+	 * Sanitize a stored price meta value.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string
+	 */
+	public static function sanitize_meta_value( $value ) {
+		$parsed = self::parse_input_number( $value );
+		if ( null !== $parsed['error'] || null === $parsed['value'] || $parsed['value'] <= 0 ) {
+			return '';
+		}
+		return self::normalize_decimal( $parsed['value'] );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Price formatting / display data
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Empty price pair.
+	 *
+	 * @param bool $from From prefix.
+	 * @return array
+	 */
+	public static function empty_pair( $from = false ) {
+		return array(
+			'regular'   => null,
+			'sale'      => null,
+			'effective' => null,
+			'on_sale'   => false,
+			'from'      => (bool) $from,
+		);
+	}
+
+	/**
+	 * Pair for a "from" summary price (only the effective amount is shown).
+	 *
+	 * @param float $effective Effective price.
+	 * @return array
+	 */
+	public static function from_pair( $effective ) {
+		return array(
+			'regular'   => null,
+			'sale'      => null,
+			'effective' => (float) $effective,
+			'on_sale'   => false,
+			'from'      => true,
+		);
+	}
+
+	/**
+	 * Build a price pair from regular and sale values.
+	 *
+	 * @param mixed $regular_raw Regular price.
+	 * @param mixed $sale_raw    Sale price.
+	 * @return array
+	 */
+	public static function pair_from_values( $regular_raw, $sale_raw ) {
+		$regular = self::to_float( $regular_raw );
+		$sale    = self::to_float( $sale_raw );
+		if ( null !== $regular && $regular <= 0 ) {
+			$regular = null;
+		}
+		if ( null !== $sale && $sale <= 0 ) {
+			$sale = null;
+		}
+		$on_sale = ( null !== $regular && null !== $sale && $sale < $regular );
+		return array(
+			'regular'   => $regular,
+			'sale'      => $on_sale ? $sale : null,
+			'effective' => $on_sale ? $sale : $regular,
+			'on_sale'   => $on_sale,
+			'from'      => false,
+		);
+	}
+
+	/**
+	 * Add formatted text fields to a price pair.
+	 *
+	 * @param array $pair Raw pair.
+	 * @return array
+	 */
+	public static function decorate( $pair ) {
+		$pair['from']    = ! empty( $pair['from'] );
+		$pair['on_sale'] = ! empty( $pair['on_sale'] ) && null !== $pair['sale'];
+		$effective       = $pair['effective'];
+
+		if ( null === $effective ) {
+			$pair['text'] = '—';
+		} else {
+			$pair['text'] = ( $pair['from'] ? 'از ' : '' ) . self::format_price( $effective );
+		}
+
+		$pair['regular_text'] = ( null !== $pair['regular'] ) ? self::format_price( $pair['regular'] ) : '';
+		$pair['sale_text']    = ( $pair['on_sale'] && null !== $pair['sale'] ) ? self::format_price( $pair['sale'] ) : '';
+
+		return $pair;
+	}
+
+	/**
+	 * Stored credit and installment pairs for one product or variation.
+	 *
+	 * @param int $post_id Product or variation ID.
+	 * @return array
+	 */
+	public static function stored_pairs( $post_id ) {
+		return array(
+			'credit'      => self::pair_from_values(
+				get_post_meta( $post_id, EPT_META_CREDIT_REGULAR, true ),
+				get_post_meta( $post_id, EPT_META_CREDIT_SALE, true )
+			),
+			'installment' => self::pair_from_values(
+				get_post_meta( $post_id, EPT_META_INSTALLMENT_REGULAR, true ),
+				get_post_meta( $post_id, EPT_META_INSTALLMENT_SALE, true )
+			),
+		);
+	}
+
+	/**
+	 * Cash pair from WooCommerce (respects the active sale price).
+	 *
+	 * @param WC_Product $product Product or variation.
+	 * @return array
+	 */
+	public static function cash_pair( $product ) {
+		$regular   = self::to_float( $product->get_regular_price() );
+		$effective = self::to_float( $product->get_price() );
+		$sale      = self::to_float( $product->get_sale_price() );
+
+		if ( null !== $regular && $regular <= 0 ) {
+			$regular = null;
+		}
+		if ( null !== $sale && $sale <= 0 ) {
+			$sale = null;
+		}
+		if ( null === $effective && null !== $regular ) {
+			$effective = $regular;
+		}
+		if ( null !== $effective && $effective <= 0 ) {
+			$effective = null;
+		}
+
+		$on_sale = $product->is_on_sale()
+			&& null !== $regular
+			&& null !== $sale
+			&& null !== $effective
+			&& $sale < $regular;
+
+		return array(
+			'regular'   => $regular,
+			'sale'      => $on_sale ? $sale : null,
+			'effective' => $on_sale ? $sale : $effective,
+			'on_sale'   => $on_sale,
+			'from'      => false,
+		);
+	}
+
+	/**
+	 * Published variations of a variable product.
+	 *
+	 * @param WC_Product $product Parent product.
+	 * @return WC_Product[]
+	 */
+	private static function published_variations( $product ) {
+		$out = array();
+		if ( ! $product || ! $product->is_type( 'variable' ) ) {
+			return $out;
+		}
+		foreach ( $product->get_children() as $child_id ) {
+			$variation = wc_get_product( $child_id );
+			if ( $variation && $variation->exists() && 'publish' === $variation->get_status() ) {
+				$out[] = $variation;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Lowest effective price across variations for each price type.
+	 *
+	 * @param WC_Product $product Variable parent.
+	 * @return array
+	 */
+	private static function variable_from_pairs( $product ) {
+		$min = array(
+			'cash'        => null,
+			'credit'      => null,
+			'installment' => null,
+		);
+
+		foreach ( self::published_variations( $product ) as $variation ) {
+			$cash = self::cash_pair( $variation );
+			if ( null !== $cash['effective'] ) {
+				$min['cash'] = ( null === $min['cash'] ) ? $cash['effective'] : min( $min['cash'], $cash['effective'] );
+			}
+			$stored = self::stored_pairs( $variation->get_id() );
+			foreach ( array( 'credit', 'installment' ) as $type ) {
+				$effective = $stored[ $type ]['effective'];
+				if ( null !== $effective ) {
+					$min[ $type ] = ( null === $min[ $type ] ) ? $effective : min( $min[ $type ], $effective );
+				}
+			}
+		}
+
+		$out = array();
+		foreach ( $min as $type => $value ) {
+			$out[ $type ] = ( null === $value ) ? self::empty_pair( true ) : self::from_pair( $value );
+		}
+		return $out;
+	}
+
+	/**
+	 * Public prices for a product (simple, variation or variable summary).
+	 * Returned pairs are decorated with formatted texts.
+	 *
+	 * @param WC_Product $product Product.
+	 * @return array
+	 */
+	public static function public_prices( $product ) {
+		if ( ! $product || ! $product->exists() ) {
+			return array(
+				'cash'        => self::decorate( self::empty_pair() ),
+				'credit'      => self::decorate( self::empty_pair() ),
+				'installment' => self::decorate( self::empty_pair() ),
+			);
+		}
+
+		if ( $product->is_type( 'variable' ) ) {
+			$pairs = self::variable_from_pairs( $product );
+		} else {
+			$pairs = array_merge(
+				array( 'cash' => self::cash_pair( $product ) ),
+				self::stored_pairs( $product->get_id() )
+			);
+		}
+
+		$out = array();
+		foreach ( array( 'cash', 'credit', 'installment' ) as $type ) {
+			$out[ $type ] = self::decorate( $pairs[ $type ] );
+		}
+		return $out;
+	}
+
+	/**
+	 * Recalculate the summary "from" meta on a variable parent.
+	 *
+	 * @param int $parent_id Parent product ID.
+	 */
+	public static function refresh_variable_summary( $parent_id ) {
+		$parent_id = absint( $parent_id );
+		if ( ! $parent_id ) {
+			return;
+		}
+		$product = wc_get_product( $parent_id );
+		if ( ! $product || ! $product->is_type( 'variable' ) ) {
+			delete_post_meta( $parent_id, EPT_META_CREDIT_FROM );
+			delete_post_meta( $parent_id, EPT_META_INSTALLMENT_FROM );
+			return;
+		}
+
+		$summary = self::variable_from_pairs( $product );
+		$map     = array(
+			'credit'      => EPT_META_CREDIT_FROM,
+			'installment' => EPT_META_INSTALLMENT_FROM,
+		);
+		foreach ( $map as $type => $key ) {
+			$value = $summary[ $type ]['effective'];
+			if ( null === $value ) {
+				delete_post_meta( $parent_id, $key );
+			} else {
+				update_post_meta( $parent_id, $key, self::normalize_decimal( $value ) );
+			}
+		}
+	}
+
+	/**
+	 * Render a price pair as safe HTML.
+	 *
+	 * @param array $pair          Decorated pair.
+	 * @param bool  $with_currency Append the store currency symbol.
+	 * @return string
+	 */
+	public static function price_html( $pair, $with_currency = false ) {
+		if ( null === $pair['effective'] ) {
+			return '<span class="ept-price-empty">—</span>';
+		}
+
+		$html = '';
+		if ( ! empty( $pair['from'] ) ) {
+			$html .= '<span class="ept-price-from">از </span>';
+		}
+		if ( ! empty( $pair['on_sale'] ) && '' !== $pair['sale_text'] ) {
+			$html .= '<del class="ept-price-regular">' . esc_html( $pair['regular_text'] ) . '</del> '
+				. '<ins class="ept-price-sale">' . esc_html( $pair['sale_text'] ) . '</ins>';
+		} else {
+			$html .= '<span class="ept-price-current">' . esc_html( self::format_price( $pair['effective'] ) ) . '</span>';
+		}
+
+		if ( $with_currency ) {
+			$symbol = self::currency_symbol();
+			if ( '' !== $symbol ) {
+				$html .= ' <span class="ept-price-currency">' . esc_html( $symbol ) . '</span>';
+			}
+		}
+		return $html;
+	}
+
+	/**
+	 * WooCommerce currency symbol as plain text.
+	 *
+	 * @return string
+	 */
+	public static function currency_symbol() {
+		if ( ! function_exists( 'get_woocommerce_currency_symbol' ) ) {
+			return '';
+		}
+		$symbol = get_woocommerce_currency_symbol();
+		return html_entity_decode( (string) $symbol, ENT_QUOTES, 'UTF-8' );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Number parsing / validation (shared by admin and REST)
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Convert a numeric-ish input to float, or null when empty/invalid.
+	 *
+	 * @param mixed $value Value.
+	 * @return float|null
+	 */
+	public static function to_float( $value ) {
+		if ( null === $value || '' === $value || is_array( $value ) || is_object( $value ) ) {
+			return null;
+		}
+		$value = trim( (string) $value );
+		if ( '' === $value || ! is_numeric( $value ) ) {
+			return null;
+		}
+		return (float) $value;
+	}
+
+	/**
+	 * Parse a price input. Accepts Persian/Arabic digits and separators.
+	 *
+	 * @param mixed $raw Raw input.
+	 * @return array{value: float|null, empty: bool, error: string|null}
+	 */
+	public static function parse_input_number( $raw ) {
+		if ( null === $raw ) {
+			return array( 'value' => null, 'empty' => true, 'error' => null );
+		}
+		if ( is_array( $raw ) || is_object( $raw ) ) {
+			return array( 'value' => null, 'empty' => false, 'error' => 'مقدار قیمت معتبر نیست.' );
+		}
+		if ( is_int( $raw ) || is_float( $raw ) ) {
+			$text = (string) $raw;
+		} else {
+			$text = trim( (string) $raw );
+		}
+		if ( '' === $text ) {
+			return array( 'value' => null, 'empty' => true, 'error' => null );
+		}
+
+		$text = strtr(
+			$text,
+			array(
+				'۰' => '0',
+				'۱' => '1',
+				'۲' => '2',
+				'۳' => '3',
+				'۴' => '4',
+				'۵' => '5',
+				'۶' => '6',
+				'۷' => '7',
+				'۸' => '8',
+				'۹' => '9',
+				'٠' => '0',
+				'١' => '1',
+				'٢' => '2',
+				'٣' => '3',
+				'٤' => '4',
+				'٥' => '5',
+				'٦' => '6',
+				'٧' => '7',
+				'٨' => '8',
+				'٩' => '9',
+				'٫' => '.',
+				'٬' => '',
+				',' => '',
+				'،' => '',
+				' ' => '',
+				"\xC2\xA0" => '',
+			)
+		);
+
+		if ( ! preg_match( '/^\d+(?:\.\d+)?$/', $text ) ) {
+			return array( 'value' => null, 'empty' => false, 'error' => 'قیمت باید یک عدد مثبت باشد.' );
+		}
+		$number = (float) $text;
+		if ( $number <= 0 ) {
+			return array( 'value' => null, 'empty' => false, 'error' => 'قیمت باید بزرگ‌تر از صفر باشد.' );
+		}
+		return array( 'value' => $number, 'empty' => false, 'error' => null );
+	}
+
+	/**
+	 * Canonical decimal string rounded to store decimals.
+	 *
+	 * @param float $number Number.
+	 * @return string
+	 */
+	public static function normalize_decimal( $number ) {
+		$decimals = function_exists( 'wc_get_price_decimals' ) ? (int) wc_get_price_decimals() : 0;
+		if ( $decimals < 0 ) {
+			$decimals = 0;
+		}
+		$rounded = round( (float) $number, $decimals );
+		$string  = number_format( $rounded, $decimals, '.', '' );
+		if ( false !== strpos( $string, '.' ) ) {
+			$string = rtrim( rtrim( $string, '0' ), '.' );
+		}
+		return $string;
+	}
+
+	/**
+	 * Validate a regular/sale pair coming from an admin form.
+	 *
+	 * @param mixed $regular_raw Regular price input.
+	 * @param mixed $sale_raw    Sale price input.
+	 * @return array{regular: string, sale: string, error: string|null}
+	 */
+	public static function validate_pair_inputs( $regular_raw, $sale_raw ) {
+		$regular = self::parse_input_number( $regular_raw );
+		if ( null !== $regular['error'] ) {
+			return array( 'regular' => '', 'sale' => '', 'error' => 'قیمت عادی: ' . $regular['error'] );
+		}
+		$sale = self::parse_input_number( $sale_raw );
+		if ( null !== $sale['error'] ) {
+			return array( 'regular' => '', 'sale' => '', 'error' => 'قیمت تخفیف: ' . $sale['error'] );
+		}
+
+		if ( null === $regular['value'] ) {
+			if ( null !== $sale['value'] ) {
+				return array( 'regular' => '', 'sale' => '', 'error' => 'برای ثبت قیمت تخفیف، ابتدا قیمت عادی را وارد کنید.' );
+			}
+			return array( 'regular' => '', 'sale' => '', 'error' => null );
+		}
+		if ( null === $sale['value'] ) {
+			return array( 'regular' => self::normalize_decimal( $regular['value'] ), 'sale' => '', 'error' => null );
+		}
+
+		$reg_norm  = self::normalize_decimal( $regular['value'] );
+		$sale_norm = self::normalize_decimal( $sale['value'] );
+		if ( (float) $sale_norm >= (float) $reg_norm ) {
+			return array( 'regular' => '', 'sale' => '', 'error' => 'قیمت تخفیف باید کمتر از قیمت عادی باشد.' );
+		}
+		return array( 'regular' => $reg_norm, 'sale' => $sale_norm, 'error' => null );
+	}
+
+	/**
+	 * Save a validated pair into post meta. Empty strings delete the meta.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $type    "credit" or "installment".
+	 * @param string $regular Regular value.
+	 * @param string $sale    Sale value.
+	 * @return bool Whether anything changed.
+	 */
+	public static function save_stored_pair( $post_id, $type, $regular, $sale ) {
+		$keys = self::meta_keys_for_type( $type );
+		if ( ! $keys ) {
+			return false;
+		}
+		$changed = false;
+		$current_regular = (string) get_post_meta( $post_id, $keys['regular'], true );
+		$current_sale    = (string) get_post_meta( $post_id, $keys['sale'], true );
+		if ( $current_regular !== (string) $regular ) {
+			if ( '' === $regular ) {
+				delete_post_meta( $post_id, $keys['regular'] );
+			} else {
+				update_post_meta( $post_id, $keys['regular'], (string) $regular );
+			}
+			$changed = true;
+		}
+		if ( $current_sale !== (string) $sale ) {
+			if ( '' === $sale ) {
+				delete_post_meta( $post_id, $keys['sale'] );
+			} else {
+				update_post_meta( $post_id, $keys['sale'], (string) $sale );
+			}
+			$changed = true;
+		}
+		return $changed;
+	}
+
+	/**
+	 * Meta keys for a stored price type.
+	 *
+	 * @param string $type "credit" or "installment".
+	 * @return array|null
+	 */
+	public static function meta_keys_for_type( $type ) {
+		if ( 'credit' === $type ) {
+			return array( 'regular' => EPT_META_CREDIT_REGULAR, 'sale' => EPT_META_CREDIT_SALE );
+		}
+		if ( 'installment' === $type ) {
+			return array( 'regular' => EPT_META_INSTALLMENT_REGULAR, 'sale' => EPT_META_INSTALLMENT_SALE );
+		}
+		return null;
+	}
+
+	/**
+	 * Record the last update time and source on a product/variation.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $source  Source label (file name or "manual").
+	 */
+	public static function touch_updated( $post_id, $source = '' ) {
+		update_post_meta( $post_id, EPT_META_UPDATED_AT, gmdate( 'c' ) );
+		$source = sanitize_text_field( (string) $source );
+		if ( '' === $source ) {
+			$source = 'manual';
+		}
+		if ( function_exists( 'mb_substr' ) ) {
+			$source = mb_substr( $source, 0, 190, 'UTF-8' );
+		} else {
+			$source = substr( $source, 0, 190 );
+		}
+		update_post_meta( $post_id, EPT_META_SOURCE, $source );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Table payload for popup / shortcode
+	 * ------------------------------------------------------------------ */
 
 	/**
 	 * Product IDs that belong in this product's table, in order.
@@ -86,7 +653,6 @@ class EPT_Prices {
 			'color_label'   => $color ? self::color_label_from_list( $colors, $color, $product ) : '',
 			'color_matched' => $matched,
 			'from_price'    => '' === $color,
-			'ready'         => EPT_Settings::percentages_ready(),
 			'colors'        => $colors,
 			'rows'          => $rows,
 		);
@@ -407,98 +973,52 @@ class EPT_Prices {
 	}
 
 	/**
-	 * One table row.
+	 * One table row with all three price types.
 	 *
 	 * @param WC_Product $product Product.
 	 * @param string     $color   Normalized color.
 	 * @return array
 	 */
 	private static function row_for_product( $product, $color ) {
-		$resolved = self::cash_price( $product, $color );
-		$cash     = $resolved['price'];
-		$credit   = null;
-		$install  = null;
+		$matched = false;
 
-		if ( null !== $cash && EPT_Settings::percentages_ready() ) {
-			$credit  = self::apply_percent( $cash, EPT_Settings::get( 'credit_percent' ) );
-			$install = self::apply_percent( $cash, EPT_Settings::get( 'installment_percent' ) );
+		if ( $product->is_type( 'variable' ) ) {
+			$match_variation = null;
+			foreach ( self::published_variations( $product ) as $variation ) {
+				if ( $color && self::variation_has_color( $variation, $color ) ) {
+					$match_variation = $variation;
+				}
+			}
+
+			if ( $match_variation ) {
+				$matched = true;
+				$pairs   = array_merge(
+					array( 'cash' => self::cash_pair( $match_variation ) ),
+					self::stored_pairs( $match_variation->get_id() )
+				);
+			} else {
+				$pairs = self::variable_from_pairs( $product );
+			}
+		} else {
+			$pairs = array_merge(
+				array( 'cash' => self::cash_pair( $product ) ),
+				self::stored_pairs( $product->get_id() )
+			);
+		}
+
+		$prices = array();
+		foreach ( array( 'cash', 'credit', 'installment' ) as $type ) {
+			$prices[ $type ] = self::decorate( $pairs[ $type ] );
 		}
 
 		return array(
 			'id'            => $product->get_id(),
 			'name'          => $product->get_name(),
-			'cash'          => $cash,
-			'credit'        => $credit,
-			'installment'   => $install,
-			'cash_label'    => self::format_price( $cash, ! empty( $resolved['from'] ) ),
-			'credit_label'  => self::format_price( $credit, false ),
-			'install_label' => self::format_price( $install, false ),
-			'color_matched' => ! empty( $resolved['matched'] ),
-			'from'          => ! empty( $resolved['from'] ),
-		);
-	}
-
-	/**
-	 * Cash price for the selected color, or the lowest available price.
-	 *
-	 * @param WC_Product $product Product.
-	 * @param string     $color   Normalized color.
-	 * @return array
-	 */
-	private static function cash_price( $product, $color ) {
-		if ( $product->is_type( 'variable' ) ) {
-			$min     = null;
-			$matched = null;
-
-			foreach ( $product->get_children() as $child_id ) {
-				$variation = wc_get_product( $child_id );
-				if ( ! $variation || ! $variation->exists() || 'publish' !== $variation->get_status() ) {
-					continue;
-				}
-				if ( ! $variation->is_purchasable() && '' === $variation->get_price() ) {
-					continue;
-				}
-				$price = $variation->get_price();
-				if ( '' === $price || ! is_numeric( $price ) ) {
-					continue;
-				}
-				$price = (float) $price;
-				if ( null === $min || $price < $min ) {
-					$min = $price;
-				}
-				if ( $color && self::variation_has_color( $variation, $color ) ) {
-					$matched = $price;
-				}
-			}
-
-			if ( null !== $matched ) {
-				return array(
-					'price'   => $matched,
-					'matched' => true,
-					'from'    => false,
-				);
-			}
-
-			return array(
-				'price'   => $min,
-				'matched' => false,
-				'from'    => null !== $min,
-			);
-		}
-
-		$price = $product->get_price();
-		if ( '' === $price || ! is_numeric( $price ) ) {
-			return array(
-				'price'   => null,
-				'matched' => false,
-				'from'    => false,
-			);
-		}
-
-		return array(
-			'price'   => (float) $price,
-			'matched' => false,
-			'from'    => false,
+			'prices'        => $prices,
+			'color_matched' => $matched,
+			'cash_label'    => $prices['cash']['text'],
+			'credit_label'  => $prices['credit']['text'],
+			'install_label' => $prices['installment']['text'],
 		);
 	}
 
@@ -557,22 +1077,6 @@ class EPT_Prices {
 			}
 		}
 		return $color;
-	}
-
-	/**
-	 * Apply a settings percent and round.
-	 *
-	 * @param float  $cash    Cash price.
-	 * @param string $percent Percent from settings.
-	 * @return int
-	 */
-	public static function apply_percent( $cash, $percent ) {
-		$raw  = (float) $cash * ( 1 + ( (float) $percent / 100 ) );
-		$step = (int) EPT_Settings::get( 'round_to' );
-		if ( $step < 1 ) {
-			$step = 1;
-		}
-		return (int) ( round( $raw / $step ) * $step );
 	}
 
 	/**

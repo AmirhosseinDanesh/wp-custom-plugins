@@ -1,64 +1,7 @@
 (function ($) {
 	"use strict";
 
-	function preview() {
-		var box = document.getElementById("ept-formula-preview");
-		if (!box) {
-			return;
-		}
-		var sample = Number(box.getAttribute("data-sample") || 1000000);
-		var credit = readPercent("credit");
-		var installment = readPercent("installment");
-		var round = document.querySelector('select[name="ept_settings[round_to]"]');
-		var step = round ? Number(round.value || 1) : 1;
-		setPreview("credit", credit, sample, step);
-		setPreview("installment", installment, sample, step);
-	}
-
-	function readPercent(kind) {
-		var input = document.querySelector('[data-ept-percent="' + kind + '"]');
-		if (!input || input.value.trim() === "") {
-			return null;
-		}
-		var raw = input.value.replace(/[٪%,،]/g, "").replace(/[۰-۹]/g, function (d) {
-			return "۰۱۲۳۴۵۶۷۸۹".indexOf(d);
-		});
-		var number = Number(raw);
-		return isNaN(number) ? null : number;
-	}
-
-	function setPreview(kind, percent, sample, step) {
-		var el = document.querySelector('[data-preview="' + kind + '"]');
-		if (!el) {
-			return;
-		}
-		var label = kind === "credit" ? "قیمت اعتباری" : "قیمت اقساطی";
-		if (percent === null) {
-			el.textContent = label + ": —";
-			return;
-		}
-		var value = sample * (1 + percent / 100);
-		if (step > 1) {
-			value = Math.round(value / step) * step;
-		} else {
-			value = Math.round(value);
-		}
-		el.textContent = label + ": " + value.toLocaleString("fa-IR") + " تومان";
-	}
-
-	document.addEventListener("input", function (event) {
-		if (event.target.closest(".ept-settings-form")) {
-			preview();
-		}
-	});
-	document.addEventListener("change", function (event) {
-		if (event.target.closest(".ept-settings-form")) {
-			preview();
-		}
-	});
-	preview();
-
-	if (!$ ) {
+	if (!$) {
 		return;
 	}
 

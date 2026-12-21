@@ -8,6 +8,7 @@
 	var colorLocked = false;
 	var currentProductId = 0;
 	var lastColors = [];
+	var initialExtraHtml = {};
 
 	function ready(fn) {
 		if (document.readyState === "loading") {
@@ -205,6 +206,18 @@
 		box.hidden = false;
 	}
 
+	function priceCell(p) {
+		if (!p || p.effective === null || p.effective === undefined || p.effective === "") {
+			return "—";
+		}
+		var prefix = p.from ? "از " : "";
+		if (p.on_sale && p.regular_text && p.sale_text) {
+			return '<span class="ept-cell-price is-sale"><span class="ept-cell-prefix">' + prefix + '</span><del>' + escapeHtml(p.regular_text) + '</del> <ins>' + escapeHtml(p.sale_text) + "</ins></span>";
+		}
+		var text = p.text && p.text !== "—" ? p.text : prefix + String(p.effective);
+		return '<span class="ept-cell-price">' + escapeHtml(text) + "</span>";
+	}
+
 	function render(data) {
 		var title = qs("#ept-title");
 		var sub = qs("#ept-sub");
@@ -239,11 +252,15 @@
 			return;
 		}
 		body.innerHTML = data.rows.map(function (row) {
+			var prices = row.prices || {};
+			var cash = prices.cash || { text: row.cash_label };
+			var credit = prices.credit || { text: row.credit_label };
+			var install = prices.installment || { text: row.install_label };
 			return "<tr>" +
 				"<td>" + escapeHtml(row.name) + "</td>" +
-				"<td>" + escapeHtml(row.cash_label) + "</td>" +
-				"<td>" + escapeHtml(row.credit_label) + "</td>" +
-				"<td>" + escapeHtml(row.install_label) + "</td>" +
+				"<td>" + priceCell(cash) + "</td>" +
+				"<td>" + priceCell(credit) + "</td>" +
+				"<td>" + priceCell(install) + "</td>" +
 				"</tr>";
 		}).join("");
 	}
@@ -326,6 +343,97 @@
 		host.parentNode.insertBefore(wrap, host);
 	}
 
+	function currentFormProductId(form) {
+		if (!form) {
+			return "";
+		}
+		var input = form.querySelector('input[name="product_id"]');
+		if (input && input.value) {
+			return String(input.value);
+		}
+		var attr = form.getAttribute("data-product_id");
+		return attr ? String(attr) : "";
+	}
+
+	function extraBlocksFor(productId) {
+		if (!productId) {
+			return [];
+		}
+		return document.querySelectorAll('.ept-price-extra[data-ept-product="' + String(productId) + '"]');
+	}
+
+	function rememberExtraBlocks() {
+		var blocks = document.querySelectorAll(".ept-price-extra[data-ept-product]");
+		var i;
+		for (i = 0; i < blocks.length; i++) {
+			var pid = blocks[i].getAttribute("data-ept-product") || "";
+			if (pid && !Object.prototype.hasOwnProperty.call(initialExtraHtml, pid)) {
+				initialExtraHtml[pid] = blocks[i].innerHTML;
+			}
+		}
+	}
+
+	function updateExtraBlocks(productId, rowsHtml, variationId) {
+		var blocks = extraBlocksFor(productId);
+		var i;
+		for (i = 0; i < blocks.length; i++) {
+			var block = blocks[i];
+			if (rowsHtml) {
+				block.innerHTML = rowsHtml;
+				block.hidden = false;
+				block.style.display = "";
+			} else {
+				block.innerHTML = "";
+				block.hidden = true;
+				block.style.display = "none";
+			}
+			block.setAttribute("data-ept-variation", variationId ? String(variationId) : "");
+		}
+	}
+
+	function restoreExtraBlocks(productId) {
+		var blocks = extraBlocksFor(productId);
+		var key = String(productId || "");
+		var i;
+		for (i = 0; i < blocks.length; i++) {
+			var block = blocks[i];
+			if (Object.prototype.hasOwnProperty.call(initialExtraHtml, key)) {
+				block.innerHTML = initialExtraHtml[key];
+				block.hidden = false;
+				block.style.display = "";
+			}
+			block.setAttribute("data-ept-variation", "0");
+		}
+	}
+
+	function syncSelectedVariation() {
+		var form = productForm();
+		if (!form || !window.jQuery) {
+			return;
+		}
+		var pid = currentFormProductId(form);
+		if (!pid) {
+			return;
+		}
+		var input = form.querySelector('input[name="variation_id"]');
+		var vid = input ? String(input.value || "") : "";
+		if (!vid || vid === "0") {
+			restoreExtraBlocks(pid);
+			return;
+		}
+		var variations = window.jQuery(form).data("product_variations");
+		if (!variations || !variations.length) {
+			return;
+		}
+		var i;
+		for (i = 0; i < variations.length; i++) {
+			if (variations[i] && String(variations[i].variation_id) === vid) {
+				updateExtraBlocks(pid, variations[i].ept_extra_rows || "", vid);
+				return;
+			}
+		}
+	}
+
 	function bind() {
 		modal = qs("#ept-modal");
 		var logo = qs(".ept-logo");
@@ -334,6 +442,9 @@
 		}
 
 		placeButton();
+		rememberExtraBlocks();
+		window.setTimeout(syncSelectedVariation, 0);
+		window.setTimeout(syncSelectedVariation, 300);
 
 		document.addEventListener("click", function (event) {
 			var chip = event.target.closest("[data-ept-color]");
@@ -377,6 +488,10 @@
 				} else {
 					currentColor = selectedColor();
 				}
+				var pid = variation && variation.ept_product_id ? String(variation.ept_product_id) : currentFormProductId(form);
+				var rows = variation && variation.ept_extra_rows ? variation.ept_extra_rows : "";
+				var vid = variation && variation.ept_variation_id ? variation.ept_variation_id : "";
+				updateExtraBlocks(pid, rows, vid);
 				if (modal && !modal.hidden) {
 					load(currentProductId || cfg.productId);
 				}
@@ -388,6 +503,7 @@
 				}
 				colorLocked = false;
 				currentColor = defaultColor(lastColors);
+				restoreExtraBlocks(currentFormProductId(form));
 				if (modal && !modal.hidden) {
 					load(currentProductId || cfg.productId);
 				}

@@ -1,6 +1,6 @@
 <?php
 /**
- * Public table, shortcode, and QR popup.
+ * Public table, shortcodes and QR popup.
  *
  * @package EyvanPriceTable
  */
@@ -23,6 +23,7 @@ class EPT_Frontend {
 	 */
 	public static function init() {
 		add_shortcode( 'eyvan_price_table', array( __CLASS__, 'shortcode' ) );
+		add_shortcode( 'ept_price', array( __CLASS__, 'price_shortcode' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'wp_footer', array( __CLASS__, 'footer' ) );
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
@@ -54,6 +55,64 @@ class EPT_Frontend {
 
 		self::enqueue();
 		return self::button_html( $product_id );
+	}
+
+	/**
+	 * Shortcode: print one price (cash, credit or installment).
+	 * Useful inside page builders such as JetEngine or Elementor.
+	 *
+	 * [ept_price type="credit" id="0" label="yes" currency="yes"]
+	 *
+	 * @param array $atts Attributes.
+	 * @return string
+	 */
+	public static function price_shortcode( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'type'     => 'credit',
+				'id'       => 0,
+				'label'    => 'no',
+				'currency' => 'yes',
+			),
+			$atts,
+			'ept_price'
+		);
+
+		$type = strtolower( trim( (string) $atts['type'] ) );
+		if ( ! in_array( $type, array( 'cash', 'credit', 'installment' ), true ) ) {
+			$type = 'credit';
+		}
+
+		$product_id = absint( $atts['id'] );
+		if ( ! $product_id ) {
+			$product_id = (int) get_the_ID();
+		}
+		if ( ! $product_id ) {
+			return '';
+		}
+		$product = wc_get_product( $product_id );
+		if ( ! $product ) {
+			return '';
+		}
+
+		$prices = EPT_Prices::public_prices( $product );
+		$pair   = ! empty( $prices[ $type ] ) ? $prices[ $type ] : EPT_Prices::decorate( EPT_Prices::empty_pair() );
+
+		$labels = array(
+			'cash'        => 'نقدی',
+			'credit'      => 'اعتباری',
+			'installment' => 'اقساطی',
+		);
+		$show_label = in_array( strtolower( (string) $atts['label'] ), array( 'yes', '1', 'true' ), true );
+		$currency   = ! in_array( strtolower( (string) $atts['currency'] ), array( 'no', '0', 'false' ), true );
+
+		$html = '<span class="ept-shortcode-price ept-shortcode-price-' . esc_attr( $type ) . '" dir="rtl">';
+		if ( $show_label ) {
+			$html .= '<span class="ept-shortcode-label">' . esc_html( $labels[ $type ] ) . ':</span> ';
+		}
+		$html .= EPT_Prices::price_html( $pair, $currency );
+		$html .= '</span>';
+		return $html;
 	}
 
 	/**

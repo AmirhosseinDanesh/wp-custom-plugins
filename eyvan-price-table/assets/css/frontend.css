@@ -34,6 +34,73 @@ body.ept-lock {
 	overflow: hidden;
 }
 
+/* Credit / installment rows shown under the main product price. */
+.ept-price-extra {
+	display: block;
+	flex: 0 0 100%;
+	width: 100%;
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px dashed rgba(0, 0, 0, 0.12);
+	font-size: 0.86em;
+	font-weight: 400;
+	line-height: 1.9;
+	color: inherit;
+}
+
+.ept-price-extra-row {
+	display: block;
+	white-space: normal;
+}
+
+.ept-price-extra-label {
+	font-weight: 700;
+}
+
+.ept-price-extra-value del,
+.ept-price-extra-value .ept-price-regular,
+.ept-table del,
+.ept-table .ept-price-regular {
+	opacity: 0.65;
+	text-decoration: line-through;
+	margin-left: 4px;
+}
+
+.ept-price-extra-value ins,
+.ept-price-extra-value .ept-price-sale,
+.ept-table ins,
+.ept-table .ept-price-sale {
+	text-decoration: none;
+	font-weight: 700;
+	color: #d32027;
+}
+
+.ept-price-extra-value .ept-price-currency,
+.ept-shortcode-price .ept-price-currency {
+	font-size: 0.85em;
+	opacity: 0.8;
+	margin-right: 2px;
+}
+
+.ept-price-extra-row.is-empty .ept-price-extra-value {
+	opacity: 0.6;
+}
+
+.ept-price-empty {
+	opacity: 0.6;
+}
+
+.ept-shortcode-price {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 4px;
+	flex-wrap: wrap;
+}
+
+.ept-shortcode-label {
+	font-weight: 700;
+}
+
 .ept-modal[hidden] {
 	display: none !important;
 }
@@ -284,6 +351,28 @@ body.ept-lock {
 	color: #6b7168;
 	font-weight: 500 !important;
 	white-space: normal !important;
+}
+
+.ept-cell-price.is-sale {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 3px;
+	flex-wrap: nowrap;
+}
+
+.ept-cell-price.is-sale del {
+	opacity: 0.65;
+	text-decoration: line-through;
+}
+
+.ept-cell-price.is-sale ins {
+	text-decoration: none;
+	font-weight: 700;
+	color: #d32027;
+}
+
+.ept-cell-prefix {
+	font-weight: 400;
 }
 
 .ept-note {
