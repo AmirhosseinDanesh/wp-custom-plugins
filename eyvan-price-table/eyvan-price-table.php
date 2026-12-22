@@ -3,7 +3,7 @@
  * Plugin Name:       جدول قیمت ایوان
  * Plugin URI:        https://dndv.ir
  * Description:       جدول قیمت شیرآلات با ورود از QR، پاپ‌آپ صفحه محصول، شورت‌کد، نمایش قیمت‌های اعتباری و اقساطی در سایت و پل ارتباطی REST با برنامهٔ همگام‌ساز اکسل.
- * Version:           2.0.0
+ * Version:           2.1.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * WC requires at least: 5.0
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPT_VERSION', '2.0.0' );
+define( 'EPT_VERSION', '2.1.0' );
 define( 'EPT_API_VERSION', 1 );
 define( 'EPT_FILE', __FILE__ );
 define( 'EPT_PATH', plugin_dir_path( __FILE__ ) );
@@ -44,6 +44,8 @@ require_once EPT_PATH . 'includes/class-settings.php';
 require_once EPT_PATH . 'includes/class-prices.php';
 require_once EPT_PATH . 'includes/functions.php';
 require_once EPT_PATH . 'includes/class-prices-api.php';
+require_once EPT_PATH . 'includes/class-bulk-edit-api.php';
+require_once EPT_PATH . 'includes/class-bulk-edit.php';
 require_once EPT_PATH . 'includes/class-admin.php';
 require_once EPT_PATH . 'includes/class-frontend.php';
 require_once EPT_PATH . 'includes/class-display.php';
@@ -64,6 +66,8 @@ function ept_boot() {
 
 	EPT_Settings::maybe_upgrade();
 	EPT_Prices_API::init();
+	EPT_Bulk_Edit_API::init();
+	EPT_Bulk_Edit::init();
 	EPT_Settings::init();
 	EPT_Admin::init();
 	EPT_Frontend::init();

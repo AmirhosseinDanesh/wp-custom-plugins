@@ -167,10 +167,26 @@ class EPT_Settings {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		$s = self::all();
+		$s    = self::all();
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! in_array( $tab, array( 'settings', 'bulk-edit' ), true ) ) {
+			$tab = 'settings';
+		}
+		$base = admin_url( 'admin.php?page=eyvan-price-table' );
 		?>
 		<div class="wrap ept-admin" dir="rtl">
-			<h1>تنظیمات جدول قیمت</h1>
+			<h1><?php echo 'bulk-edit' === $tab ? 'ویرایش گروهی قیمت' : 'تنظیمات جدول قیمت'; ?></h1>
+			<nav class="nav-tab-wrapper ept-tabs" aria-label="بخش‌های افزونه">
+				<a href="<?php echo esc_url( $base ); ?>" class="nav-tab <?php echo 'settings' === $tab ? 'nav-tab-active' : ''; ?>">تنظیمات</a>
+				<a href="<?php echo esc_url( add_query_arg( 'tab', 'bulk-edit', $base ) ); ?>" class="nav-tab <?php echo 'bulk-edit' === $tab ? 'nav-tab-active' : ''; ?>">ویرایش گروهی قیمت</a>
+			</nav>
+			<?php
+			if ( 'bulk-edit' === $tab ) {
+				EPT_Bulk_Edit::render_tab();
+				echo '</div>';
+				return;
+			}
+			?>
 			<p class="ept-lead">قیمت‌های نقدی از فیلدهای قیمت ووکامرس و قیمت‌های اعتباری و اقساطی از داده‌های ذخیره‌شده (همگام‌سازی با برنامهٔ اکسل یا ویرایش دستی محصول) خوانده می‌شوند. افزونه هیچ قیمتی را محاسبه نمی‌کند.</p>
 
 			<form method="post" action="options.php" class="ept-settings-form">

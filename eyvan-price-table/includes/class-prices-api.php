@@ -262,7 +262,7 @@ class EPT_Prices_API {
 	 * @param mixed $item Item.
 	 * @return array|WP_Error array{product: WC_Product, plan: array}
 	 */
-	private static function prepare_item( $item ) {
+	public static function prepare_item( $item ) {
 		if ( ! is_array( $item ) ) {
 			return new WP_Error( 'ept_invalid_item', 'ساختار آیتم ارسالی معتبر نیست.' );
 		}
@@ -420,7 +420,7 @@ class EPT_Prices_API {
 	 * @param string     $source  Source label.
 	 * @return array|WP_Error Item response.
 	 */
-	private static function apply_item( $product, $plan, $source ) {
+	public static function apply_item( $product, $plan, $source ) {
 		$id      = $product->get_id();
 		$applied = array();
 
