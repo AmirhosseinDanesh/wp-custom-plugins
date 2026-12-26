@@ -262,20 +262,19 @@ class EPT_Frontend {
 							<tr>
 								<th>شرح کالا</th>
 								<th>قیمت نقدی</th>
-								<th>قیمت سایت</th>
 								<th>قیمت اعتباری</th>
 								<th>قیمت اقساطی</th>
 							</tr>
 						</thead>
 						<tbody id="ept-rows">
-							<tr><td colspan="5" class="ept-empty">در حال بارگذاری…</td></tr>
+							<tr><td colspan="4" class="ept-empty">در حال بارگذاری…</td></tr>
 						</tbody>
 					</table>
 				</div>
 				<p class="ept-note" id="ept-note"><span>!</span><em><?php echo esc_html( $settings['footer_note'] ); ?></em></p>
 				<div class="ept-foot">
 					<strong>هایپر ساختمانی ایوان</strong>
-					<span>قیمت نقدی، سایت، اعتباری و اقساطی</span>
+					<span>قیمت نقدی، اعتباری و اقساطی</span>
 				</div>
 			</div>
 		</div>

@@ -302,7 +302,7 @@ body.ept-lock {
 	width: 100%;
 	border-collapse: separate;
 	border-spacing: 0;
-	min-width: 680px;
+	min-width: 560px;
 	overflow: hidden;
 	border-radius: 14px;
 }
@@ -505,6 +505,14 @@ body.ept-standalone-page {
 	padding: 0;
 	background: #fff;
 	overflow: hidden;
+	font-family: Iransans, danaFaNum, Tahoma, sans-serif;
+}
+
+.ept-modal.ept-standalone .ept-dialog,
+.ept-modal.ept-standalone .ept-brand strong,
+.ept-modal.ept-standalone .ept-head h2,
+.ept-modal.ept-standalone .ept-foot strong {
+	font-family: Iransans, danaFaNum, Tahoma, sans-serif;
 }
 
 .ept-modal.ept-standalone {
@@ -574,7 +582,7 @@ body.ept-standalone-page {
 	}
 
 	.ept-modal.ept-standalone .ept-table {
-		min-width: 600px;
+		min-width: 560px;
 	}
 
 	.ept-modal.ept-standalone .ept-note {

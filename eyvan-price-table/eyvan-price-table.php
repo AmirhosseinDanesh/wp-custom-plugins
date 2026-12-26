@@ -3,7 +3,7 @@
  * Plugin Name:       جدول قیمت ایوان
  * Plugin URI:        https://dndv.ir
  * Description:       جدول قیمت شیرآلات با ورود از QR، صفحهٔ مستقل /pt/{slug}/، پاپ‌آپ صفحه محصول، شورت‌کد، نمایش قیمت‌های نقدی، سایت، اعتباری و اقساطی در سایت و پل ارتباطی REST با برنامهٔ همگام‌ساز اکسل.
- * Version:           2.3.0
+ * Version:           2.3.1
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * WC requires at least: 5.0
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPT_VERSION', '2.3.0' );
+define( 'EPT_VERSION', '2.3.1' );
 define( 'EPT_API_VERSION', 2 );
 define( 'EPT_FILE', __FILE__ );
 define( 'EPT_PATH', plugin_dir_path( __FILE__ ) );

@@ -26,7 +26,6 @@ class EPT_Landing {
 		add_filter( 'query_vars', array( __CLASS__, 'query_vars' ) );
 		add_action( 'init', array( __CLASS__, 'maybe_flush_rules' ), 99 );
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_render' ), 0 );
-		add_action( 'template_redirect', array( __CLASS__, 'redirect_legacy_qr' ), 1 );
 	}
 
 	/**
@@ -86,54 +85,6 @@ class EPT_Landing {
 		}
 
 		self::render_page( $product );
-		exit;
-	}
-
-	/**
-	 * Redirect old product-page QR links (?price_table=1) to /pt/{slug}/.
-	 */
-	public static function redirect_legacy_qr() {
-		if ( ! function_exists( 'is_product' ) || ! is_product() ) {
-			return;
-		}
-
-		$param = (string) EPT_Settings::get( 'url_param' );
-		$value = (string) EPT_Settings::get( 'url_value' );
-		$match = false;
-
-		$candidates = array();
-		if ( '' !== $param ) {
-			$candidates[ $param ] = $value;
-		}
-		// Already-printed QR codes used ?price_table=1 before the route existed.
-		if ( ! isset( $candidates['price_table'] ) ) {
-			$candidates['price_table'] = '1';
-		}
-
-		foreach ( $candidates as $key => $expected ) {
-			if ( ! isset( $_GET[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-				continue;
-			}
-			$raw = wp_unslash( $_GET[ $key ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			if ( is_array( $raw ) ) {
-				continue;
-			}
-			$raw = (string) $raw;
-			if ( '' === $raw || '1' === $raw || $expected === $raw ) {
-				$match = true;
-				break;
-			}
-		}
-
-		if ( ! $match ) {
-			return;
-		}
-
-		$url = EPT_Prices::qr_url( get_queried_object_id() );
-		if ( '' === $url ) {
-			return;
-		}
-		wp_safe_redirect( $url, 302 );
 		exit;
 	}
 
@@ -220,6 +171,8 @@ class EPT_Landing {
 		$site_name  = get_bloginfo( 'name' );
 		$css_url    = EPT_URL . 'assets/css/frontend.css?ver=' . rawurlencode( EPT_VERSION );
 		$js_url     = EPT_URL . 'assets/js/frontend.js?ver=' . rawurlencode( EPT_VERSION );
+		$uploads    = wp_get_upload_dir();
+		$font_base  = trailingslashit( $uploads['baseurl'] ) . '2026/10/';
 
 		status_header( 200 );
 		nocache_headers();
@@ -231,6 +184,11 @@ class EPT_Landing {
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<title><?php echo esc_html( $title . ' - ' . $site_name ); ?></title>
+	<style>
+		@font-face{font-family:'Iransans';font-style:normal;font-weight:400;font-display:swap;src:url('<?php echo esc_url( $font_base . 'IRANSansXFaNum-Regular.woff2' ); ?>') format('woff2'),url('<?php echo esc_url( $font_base . 'IRANSansXFaNum-Regular.woff' ); ?>') format('woff');}
+		@font-face{font-family:'Iransans';font-style:normal;font-weight:500;font-display:swap;src:url('<?php echo esc_url( $font_base . 'IRANSansXFaNum-DemiBold.woff2' ); ?>') format('woff2'),url('<?php echo esc_url( $font_base . 'IRANSansXFaNum-DemiBold.woff' ); ?>') format('woff');}
+		@font-face{font-family:'Iransans';font-style:normal;font-weight:700;font-display:swap;src:url('<?php echo esc_url( $font_base . 'IRANSansXFaNum-ExtraBold.woff2' ); ?>') format('woff2'),url('<?php echo esc_url( $font_base . 'IRANSansXFaNum-ExtraBold.woff' ); ?>') format('woff');}
+	</style>
 	<link rel="stylesheet" href="<?php echo esc_url( $css_url ); ?>">
 </head>
 <body class="ept-standalone-page">

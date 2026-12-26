@@ -125,7 +125,7 @@
 	function setBusy(text) {
 		var body = qs("#ept-rows");
 		if (body) {
-			body.innerHTML = '<tr><td colspan="5" class="ept-empty">' + text + "</td></tr>";
+			body.innerHTML = '<tr><td colspan="4" class="ept-empty">' + text + "</td></tr>";
 		}
 	}
 
@@ -248,19 +248,17 @@
 			return;
 		}
 		if (!data.rows || !data.rows.length) {
-			body.innerHTML = '<tr><td colspan="5" class="ept-empty">محصولی برای این جدول انتخاب نشده است.</td></tr>';
+			body.innerHTML = '<tr><td colspan="4" class="ept-empty">محصولی برای این جدول انتخاب نشده است.</td></tr>';
 			return;
 		}
 		body.innerHTML = data.rows.map(function (row) {
 			var prices = row.prices || {};
 			var cash = prices.cash || { text: row.cash_label };
-			var site = prices.site || { text: row.site_label };
 			var credit = prices.credit || { text: row.credit_label };
 			var install = prices.installment || { text: row.install_label };
 			return "<tr>" +
 				"<td>" + escapeHtml(row.name) + "</td>" +
 				"<td>" + priceCell(cash) + "</td>" +
-				"<td>" + priceCell(site) + "</td>" +
 				"<td>" + priceCell(credit) + "</td>" +
 				"<td>" + priceCell(install) + "</td>" +
 				"</tr>";
