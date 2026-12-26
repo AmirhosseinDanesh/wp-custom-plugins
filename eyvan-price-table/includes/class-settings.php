@@ -187,7 +187,7 @@ class EPT_Settings {
 				return;
 			}
 			?>
-			<p class="ept-lead">قیمت‌های نقدی از فیلدهای قیمت ووکامرس و قیمت‌های اعتباری و اقساطی از داده‌های ذخیره‌شده (همگام‌سازی با برنامهٔ اکسل یا ویرایش دستی محصول) خوانده می‌شوند. افزونه هیچ قیمتی را محاسبه نمی‌کند.</p>
+			<p class="ept-lead">قیمت سایت از فیلدهای قیمت ووکامرس و قیمت‌های نقدی، اعتباری و اقساطی از داده‌های ذخیره‌شده (همگام‌سازی با برنامهٔ اکسل یا ویرایش دستی محصول) خوانده می‌شوند. افزونه هیچ قیمتی را محاسبه نمی‌کند.</p>
 
 			<form method="post" action="options.php" class="ept-settings-form">
 				<?php settings_fields( 'ept_settings_group' ); ?>
@@ -225,14 +225,15 @@ class EPT_Settings {
 
 				<section class="ept-card">
 					<h2>لینک QR</h2>
-					<p class="ept-help">اسکن QR باید همین پارامتر را روی آدرس صفحه محصول باز کند. مثال: <code dir="ltr">?price_table=1</code></p>
+					<p class="ept-help">لینک QR هر محصول به‌صورت خودکار روی مسیر <code dir="ltr">/pt/{slug}/</code> ساخته می‌شود و جدول قیمت را بدون نمایش صفحهٔ محصول باز می‌کند. در موبایل جدول تمام‌صفحه است و دکمهٔ بستن ندارد.</p>
+					<p class="ept-help">پارامترهای زیر فقط برای سازگاری با QRهای چاپ‌شدهٔ قبلی هستند؛ آدرس قدیمی <code dir="ltr">?price_table=1</code> به مسیر جدید ریدایرکت می‌شود.</p>
 					<div class="ept-grid">
 						<label>
-							<span>نام پارامتر</span>
+							<span>نام پارامتر قدیمی</span>
 							<input type="text" dir="ltr" name="<?php echo esc_attr( EPT_OPTION ); ?>[url_param]" value="<?php echo esc_attr( $s['url_param'] ); ?>">
 						</label>
 						<label>
-							<span>مقدار پارامتر</span>
+							<span>مقدار پارامتر قدیمی</span>
 							<input type="text" dir="ltr" name="<?php echo esc_attr( EPT_OPTION ); ?>[url_value]" value="<?php echo esc_attr( $s['url_value'] ); ?>">
 						</label>
 					</div>
@@ -256,12 +257,13 @@ class EPT_Settings {
 					<div class="ept-span-2 ept-meta-keys">
 						<span>کلیدهای متای قیمت‌ها (برای جت‌انجین و کدنویسی):</span>
 						<ul>
-							<li><code dir="ltr">_regular_price</code> و <code dir="ltr">_sale_price</code> — قیمت نقدی عادی و تخفیف (فیلدهای خود ووکامرس)</li>
+							<li><code dir="ltr">_regular_price</code> و <code dir="ltr">_sale_price</code> — قیمت اصلی عادی/تخفیفی سایت ووکامرس</li>
+							<li><code dir="ltr"><?php echo esc_html( EPT_META_CASH_REGULAR ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_CASH_SALE ); ?></code> — قیمت نقدی عادی و تخفیف جدول</li>
 							<li><code dir="ltr"><?php echo esc_html( EPT_META_CREDIT_REGULAR ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_CREDIT_SALE ); ?></code> — قیمت اعتباری عادی و تخفیف</li>
 							<li><code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT_REGULAR ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT_SALE ); ?></code> — قیمت اقساطی عادی و تخفیف</li>
 							<li><code dir="ltr"><?php echo esc_html( EPT_META_CREDIT_FROM ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT_FROM ); ?></code> — خلاصهٔ «از» روی محصول متغیر</li>
 						</ul>
-						<p class="ept-help">در جت‌انجین از منبع Meta Field با همین کلیدها استفاده کنید. شورت‌کد نمایش قیمت: <code dir="ltr">[ept_price type="credit" id="0" label="yes"]</code> (نوع‌ها: cash، credit، installment). تابع کمکی: <code dir="ltr">ept_get_prices( $product_id )</code></p>
+						<p class="ept-help">در جت‌انجین از منبع Meta Field با همین کلیدها استفاده کنید. شورت‌کد نمایش قیمت: <code dir="ltr">[ept_price type="credit" id="0" label="yes"]</code> (نوع‌ها: site، cash، credit، installment). تابع کمکی: <code dir="ltr">ept_get_prices( $product_id )</code></p>
 					</div>
 				</div>
 			</section>

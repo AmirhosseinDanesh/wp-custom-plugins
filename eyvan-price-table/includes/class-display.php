@@ -1,6 +1,6 @@
 <?php
 /**
- * Frontend display of credit and installment prices next to the main price.
+ * Frontend display of cash, credit and installment prices next to the main price.
  *
  * @package EyvanPriceTable
  */
@@ -20,7 +20,7 @@ class EPT_Display {
 	}
 
 	/**
-	 * Append credit/installment rows under the main product price.
+	 * Append cash/credit/installment rows under the main product price.
 	 *
 	 * @param string     $html    Price HTML.
 	 * @param WC_Product $product Product.
@@ -62,13 +62,15 @@ class EPT_Display {
 	}
 
 	/**
-	 * Credit/installment rows (inner HTML) for public prices.
+	 * Cash/credit/installment rows (inner HTML) for public prices.
+	 * The site price is already the main WooCommerce price above these rows.
 	 *
 	 * @param array $prices Result of EPT_Prices::public_prices().
 	 * @return string
 	 */
 	public static function rows_html( $prices ) {
 		$labels = array(
+			'cash'        => 'نقدی',
 			'credit'      => 'اعتباری',
 			'installment' => 'اقساطی',
 		);

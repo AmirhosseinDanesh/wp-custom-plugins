@@ -302,7 +302,7 @@ body.ept-lock {
 	width: 100%;
 	border-collapse: separate;
 	border-spacing: 0;
-	min-width: 560px;
+	min-width: 680px;
 	overflow: hidden;
 	border-radius: 14px;
 }
@@ -474,13 +474,18 @@ body.ept-lock {
 
 	.ept-table th,
 	.ept-table td {
-		font-size: 11px;
-		padding: 9px 6px;
+		font-size: 10px;
+		padding: 7px 3px;
 		white-space: normal;
 	}
 
 	.ept-table th {
 		line-height: 1.45;
+	}
+
+	.ept-table th:first-child,
+	.ept-table td:first-child {
+		padding-right: 6px;
 	}
 
 	.ept-table td:not(:first-child) {
@@ -491,5 +496,94 @@ body.ept-lock {
 		flex-direction: column;
 		align-items: flex-start;
 		border-radius: 0 0 12px 12px;
+	}
+}
+
+/* Standalone /pt/{slug}/ page: no site chrome, no close button. */
+body.ept-standalone-page {
+	margin: 0;
+	padding: 0;
+	background: #fff;
+	overflow: hidden;
+}
+
+.ept-modal.ept-standalone {
+	position: fixed;
+	inset: 0;
+	padding: 24px;
+	background: #fff;
+	align-items: center;
+	justify-content: center;
+	overflow: auto;
+}
+
+.ept-modal.ept-standalone .ept-dialog {
+	max-height: min(88vh, 760px);
+}
+
+.ept-modal.ept-standalone .ept-close {
+	display: none !important;
+}
+
+.ept-modal.ept-standalone .ept-brand {
+	padding: 16px 22px 18px;
+}
+
+@media (max-width: 768px) {
+	.ept-modal.ept-standalone {
+		padding: 0;
+		align-items: stretch;
+		justify-content: stretch;
+		overflow: hidden;
+	}
+
+	.ept-modal.ept-standalone .ept-dialog {
+		width: 100%;
+		max-width: none;
+		height: 100vh;
+		height: 100dvh;
+		max-height: none;
+		border-radius: 0;
+		box-shadow: none;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+
+	.ept-modal.ept-standalone .ept-brand {
+		flex: 0 0 auto;
+		padding: 14px 16px;
+	}
+
+	.ept-modal.ept-standalone .ept-head {
+		flex: 0 0 auto;
+		padding: 14px 16px 6px;
+	}
+
+	.ept-modal.ept-standalone .ept-filters {
+		flex: 0 0 auto;
+		padding: 2px 16px 10px;
+	}
+
+	.ept-modal.ept-standalone .ept-table-wrap {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow: auto;
+		-webkit-overflow-scrolling: touch;
+		padding: 8px 10px 6px;
+	}
+
+	.ept-modal.ept-standalone .ept-table {
+		min-width: 600px;
+	}
+
+	.ept-modal.ept-standalone .ept-note {
+		flex: 0 0 auto;
+		margin: 8px 14px 10px;
+	}
+
+	.ept-modal.ept-standalone .ept-foot {
+		flex: 0 0 auto;
+		border-radius: 0;
 	}
 }

@@ -58,7 +58,7 @@ class EPT_Frontend {
 	}
 
 	/**
-	 * Shortcode: print one price (cash, credit or installment).
+	 * Shortcode: print one price (site, cash, credit or installment).
 	 * Useful inside page builders such as JetEngine or Elementor.
 	 *
 	 * [ept_price type="credit" id="0" label="yes" currency="yes"]
@@ -79,7 +79,7 @@ class EPT_Frontend {
 		);
 
 		$type = strtolower( trim( (string) $atts['type'] ) );
-		if ( ! in_array( $type, array( 'cash', 'credit', 'installment' ), true ) ) {
+		if ( ! in_array( $type, array( 'site', 'cash', 'credit', 'installment' ), true ) ) {
 			$type = 'credit';
 		}
 
@@ -99,6 +99,7 @@ class EPT_Frontend {
 		$pair   = ! empty( $prices[ $type ] ) ? $prices[ $type ] : EPT_Prices::decorate( EPT_Prices::empty_pair() );
 
 		$labels = array(
+			'site'        => 'قیمت سایت',
 			'cash'        => 'نقدی',
 			'credit'      => 'اعتباری',
 			'installment' => 'اقساطی',
@@ -156,24 +157,34 @@ class EPT_Frontend {
 		}
 
 		$product_id = is_product() ? get_queried_object_id() : 0;
-		$logo       = self::logo_url();
 
 		wp_enqueue_style( 'ept-frontend', EPT_URL . 'assets/css/frontend.css', array(), EPT_VERSION );
 		wp_enqueue_script( 'ept-frontend', EPT_URL . 'assets/js/frontend.js', array(), EPT_VERSION, true );
-		wp_localize_script(
-			'ept-frontend',
-			'eptTable',
-			array(
-				'rest'       => esc_url_raw( rest_url( 'ept/v1/table/' ) ),
-				'productId'  => $product_id,
-				'param'      => EPT_Settings::get( 'url_param' ),
-				'value'      => EPT_Settings::get( 'url_value' ),
-				'autoButton' => '1' === (string) EPT_Settings::get( 'auto_button' ),
-				'buttonHtml' => $product_id ? self::button_html( $product_id ) : '',
-				'logo'       => $logo ? $logo : '',
-				'siteName'   => 'هایپر ساختمانی ایوان',
-				'isProduct'  => (bool) $product_id,
-			)
+		wp_localize_script( 'ept-frontend', 'eptTable', self::config( $product_id, false ) );
+	}
+
+	/**
+	 * Frontend script configuration.
+	 *
+	 * @param int  $product_id Product ID.
+	 * @param bool $standalone Whether this is the standalone /pt/{slug}/ page.
+	 * @return array
+	 */
+	public static function config( $product_id = 0, $standalone = false ) {
+		$product_id = absint( $product_id );
+		$logo       = self::logo_url();
+
+		return array(
+			'rest'       => esc_url_raw( rest_url( 'ept/v1/table/' ) ),
+			'productId'  => $product_id,
+			'param'      => EPT_Settings::get( 'url_param' ),
+			'value'      => EPT_Settings::get( 'url_value' ),
+			'autoButton' => $standalone ? false : '1' === (string) EPT_Settings::get( 'auto_button' ),
+			'buttonHtml' => ( $product_id && ! $standalone ) ? self::button_html( $product_id ) : '',
+			'logo'       => $logo ? $logo : '',
+			'siteName'   => 'هایپر ساختمانی ایوان',
+			'isProduct'  => (bool) $product_id,
+			'standalone' => (bool) $standalone,
 		);
 	}
 
@@ -207,17 +218,30 @@ class EPT_Frontend {
 		if ( ! wp_script_is( 'ept-frontend', 'enqueued' ) ) {
 			return;
 		}
+		self::render_shell( EPT_Settings::all(), false );
+	}
+
+	/**
+	 * Table shell used by both the product-page popup and the standalone route.
+	 *
+	 * @param array $settings   Plugin settings.
+	 * @param bool  $standalone Standalone /pt/{slug}/ page.
+	 */
+	public static function render_shell( $settings, $standalone = false ) {
 		self::$printed = true;
-		$settings      = EPT_Settings::all();
 		?>
-		<div class="ept-modal" id="ept-modal" hidden>
-			<div class="ept-backdrop" data-ept-close></div>
-			<div class="ept-dialog" role="dialog" aria-modal="true" aria-labelledby="ept-title">
-				<button type="button" class="ept-close" data-ept-close aria-label="بستن جدول">
-					<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
-						<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-					</svg>
-				</button>
+		<div class="ept-modal<?php echo $standalone ? ' ept-standalone' : ''; ?>" id="ept-modal"<?php echo $standalone ? '' : ' hidden'; ?>>
+			<?php if ( ! $standalone ) : ?>
+				<div class="ept-backdrop" data-ept-close></div>
+			<?php endif; ?>
+			<div class="ept-dialog" role="<?php echo $standalone ? 'main' : 'dialog'; ?>"<?php echo $standalone ? '' : ' aria-modal="true"'; ?> aria-labelledby="ept-title">
+				<?php if ( ! $standalone ) : ?>
+					<button type="button" class="ept-close" data-ept-close aria-label="بستن جدول">
+						<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+							<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+						</svg>
+					</button>
+				<?php endif; ?>
 				<div class="ept-brand">
 					<span class="ept-logo-plate">
 						<img class="ept-logo" src="<?php echo esc_url( self::logo_url() ); ?>" alt="هایپر ساختمانی ایوان">
@@ -238,19 +262,20 @@ class EPT_Frontend {
 							<tr>
 								<th>شرح کالا</th>
 								<th>قیمت نقدی</th>
+								<th>قیمت سایت</th>
 								<th>قیمت اعتباری</th>
 								<th>قیمت اقساطی</th>
 							</tr>
 						</thead>
 						<tbody id="ept-rows">
-							<tr><td colspan="4" class="ept-empty">در حال بارگذاری…</td></tr>
+							<tr><td colspan="5" class="ept-empty">در حال بارگذاری…</td></tr>
 						</tbody>
 					</table>
 				</div>
 				<p class="ept-note" id="ept-note"><span>!</span><em><?php echo esc_html( $settings['footer_note'] ); ?></em></p>
 				<div class="ept-foot">
 					<strong>هایپر ساختمانی ایوان</strong>
-					<span>قیمت نقدی، اعتباری و اقساطی</span>
+					<span>قیمت نقدی، سایت، اعتباری و اقساطی</span>
 				</div>
 			</div>
 		</div>

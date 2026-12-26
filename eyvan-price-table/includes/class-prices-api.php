@@ -96,8 +96,10 @@ class EPT_Prices_API {
 				'currency'            => get_woocommerce_currency(),
 				'price_decimals'      => wc_get_price_decimals(),
 				'meta_keys'           => array(
-					'cash_regular'        => '_regular_price',
-					'cash_sale'           => '_sale_price',
+					'site_regular'        => '_regular_price',
+					'site_sale'           => '_sale_price',
+					'cash_regular'        => EPT_META_CASH_REGULAR,
+					'cash_sale'           => EPT_META_CASH_SALE,
 					'credit_regular'      => EPT_META_CREDIT_REGULAR,
 					'credit_sale'         => EPT_META_CREDIT_SALE,
 					'installment_regular' => EPT_META_INSTALLMENT_REGULAR,
@@ -288,73 +290,35 @@ class EPT_Prices_API {
 		}
 
 		$plan = array(
+			'site'        => null,
 			'cash'        => null,
 			'credit'      => null,
 			'installment' => null,
 		);
-
-		/* Cash: native WooCommerce regular/sale prices. */
-		$has_reg  = array_key_exists( 'cash_regular', $item );
-		$has_sale = array_key_exists( 'cash_sale', $item );
-		if ( $has_reg || $has_sale ) {
-			$current_reg  = EPT_Prices::to_float( $product->get_regular_price( 'edit' ) );
-			$current_sale = EPT_Prices::to_float( $product->get_sale_price( 'edit' ) );
-			if ( null !== $current_sale && $current_sale <= 0 ) {
-				$current_sale = null;
-			}
-
-			$reg_val = $current_reg;
-			if ( $has_reg ) {
-				$parsed = EPT_Prices::parse_input_number( $item['cash_regular'] );
-				if ( null !== $parsed['error'] ) {
-					return new WP_Error( 'ept_invalid_price', 'قیمت نقدی عادی: ' . $parsed['error'] );
-				}
-				if ( null === $parsed['value'] ) {
-					return new WP_Error( 'ept_invalid_price', 'قیمت نقدی عادی نمی‌تواند خالی باشد.' );
-				}
-				$reg_val = $parsed['value'];
-			}
-			if ( null === $reg_val || $reg_val <= 0 ) {
-				return new WP_Error( 'ept_invalid_price', 'قیمت نقدی عادی نامعتبر است.' );
-			}
-
-			$sale_val = $current_sale;
-			if ( $has_sale ) {
-				$parsed = EPT_Prices::parse_input_number( $item['cash_sale'] );
-				if ( null !== $parsed['error'] ) {
-					return new WP_Error( 'ept_invalid_price', 'قیمت تخفیف نقدی: ' . $parsed['error'] );
-				}
-				$sale_val = $parsed['value'];
-			}
-
-			$reg_norm  = EPT_Prices::normalize_decimal( $reg_val );
-			$sale_norm = ( null === $sale_val ) ? '' : EPT_Prices::normalize_decimal( $sale_val );
-			if ( '' !== $sale_norm && (float) $sale_norm >= (float) $reg_norm ) {
-				return new WP_Error( 'ept_sale_not_less_than_regular', 'قیمت تخفیف نقدی باید کمتر از قیمت عادی باشد.' );
-			}
-			$plan['cash'] = array(
-				'regular' => $reg_norm,
-				'sale'    => $sale_norm,
-			);
-		}
-
-		/* Credit and installment stored in meta. */
 		$labels = array(
+			'site'        => 'قیمت اصلی سایت',
+			'cash'        => 'قیمت نقدی جدول',
 			'credit'      => 'قیمت اعتباری',
 			'installment' => 'قیمت اقساطی',
 		);
-		foreach ( array( 'credit', 'installment' ) as $type ) {
-			$reg_field  = $type . '_regular';
-			$sale_field = $type . '_sale';
-			$has_reg    = array_key_exists( $reg_field, $item );
-			$has_sale   = array_key_exists( $sale_field, $item );
+
+		foreach ( array( 'site', 'cash', 'credit', 'installment' ) as $type ) {
+			$reg_field = 'site' === $type ? 'site_regular' : $type . '_regular';
+			$sale_field = 'site' === $type ? 'site_sale' : $type . '_sale';
+			$has_reg = array_key_exists( $reg_field, $item );
+			$has_sale = array_key_exists( $sale_field, $item );
 			if ( ! $has_reg && ! $has_sale ) {
 				continue;
 			}
 
-			$keys        = EPT_Prices::meta_keys_for_type( $type );
-			$current_reg = EPT_Prices::to_float( get_post_meta( $product->get_id(), $keys['regular'], true ) );
-			$current_sale = EPT_Prices::to_float( get_post_meta( $product->get_id(), $keys['sale'], true ) );
+			if ( 'site' === $type ) {
+				$current_reg = EPT_Prices::to_float( $product->get_regular_price( 'edit' ) );
+				$current_sale = EPT_Prices::to_float( $product->get_sale_price( 'edit' ) );
+			} else {
+				$keys = EPT_Prices::meta_keys_for_type( $type );
+				$current_reg = EPT_Prices::to_float( get_post_meta( $product->get_id(), $keys['regular'], true ) );
+				$current_sale = EPT_Prices::to_float( get_post_meta( $product->get_id(), $keys['sale'], true ) );
+			}
 			if ( null !== $current_reg && $current_reg <= 0 ) {
 				$current_reg = null;
 			}
@@ -379,15 +343,15 @@ class EPT_Prices_API {
 				}
 				$sale_val = $parsed['value'];
 			}
+			if ( $has_reg && null === $reg_val ) {
+				$sale_val = null;
+			}
 
 			if ( null === $reg_val ) {
-				if ( $has_sale && null !== $sale_val ) {
+				if ( null !== $sale_val ) {
 					return new WP_Error( 'ept_sale_without_regular', 'برای ثبت ' . $labels[ $type ] . ' تخفیف‌دار، ابتدا قیمت عادی آن را وارد کنید.' );
 				}
-				$plan[ $type ] = array(
-					'regular' => '',
-					'sale'    => '',
-				);
+				$plan[ $type ] = array( 'regular' => '', 'sale' => '' );
 				continue;
 			}
 
@@ -396,13 +360,10 @@ class EPT_Prices_API {
 			if ( '' !== $sale_norm && (float) $sale_norm >= (float) $reg_norm ) {
 				return new WP_Error( 'ept_sale_not_less_than_regular', 'تخفیف ' . $labels[ $type ] . ' باید کمتر از قیمت عادی آن باشد.' );
 			}
-			$plan[ $type ] = array(
-				'regular' => $reg_norm,
-				'sale'    => $sale_norm,
-			);
+			$plan[ $type ] = array( 'regular' => $reg_norm, 'sale' => $sale_norm );
 		}
 
-		if ( null === $plan['cash'] && null === $plan['credit'] && null === $plan['installment'] ) {
+		if ( null === $plan['site'] && null === $plan['cash'] && null === $plan['credit'] && null === $plan['installment'] ) {
 			return new WP_Error( 'ept_invalid_request', 'هیچ قیمتی برای به‌روزرسانی در این آیتم ارسال نشده است.' );
 		}
 
@@ -424,19 +385,19 @@ class EPT_Prices_API {
 		$id      = $product->get_id();
 		$applied = array();
 
-		if ( null !== $plan['cash'] ) {
-			$product->set_regular_price( $plan['cash']['regular'] );
-			$product->set_sale_price( '' === $plan['cash']['sale'] ? '' : $plan['cash']['sale'] );
+		if ( null !== $plan['site'] ) {
+			$product->set_regular_price( $plan['site']['regular'] );
+			$product->set_sale_price( '' === $plan['site']['sale'] ? '' : $plan['site']['sale'] );
 			try {
 				$product->save();
 			} catch ( Throwable $e ) {
-				return new WP_Error( 'ept_save_failed', 'ذخیرهٔ قیمت نقدی ناموفق بود: ' . $e->getMessage() );
+				return new WP_Error( 'ept_save_failed', 'ذخیرهٔ قیمت اصلی سایت ناموفق بود: ' . $e->getMessage() );
 			}
-			$applied[] = 'cash';
+			$applied[] = 'site';
 		}
 
 		$meta_changed = false;
-		foreach ( array( 'credit', 'installment' ) as $type ) {
+		foreach ( array( 'cash', 'credit', 'installment' ) as $type ) {
 			if ( null === $plan[ $type ] ) {
 				continue;
 			}
@@ -476,7 +437,7 @@ class EPT_Prices_API {
 	}
 
 	/**
-	 * API representation of one product/variation with all six prices.
+	 * API representation with all four price pairs (site, cash, credit, installment).
 	 *
 	 * @param WC_Product $product Product.
 	 * @return array
@@ -489,10 +450,11 @@ class EPT_Prices_API {
 			'type'       => $product->get_type(),
 			'sku'        => (string) $product->get_sku(),
 			'prices'     => array(
-				'cash'        => array(
+				'site'        => array(
 					'regular' => self::canonical_stored( $product->get_regular_price( 'edit' ) ),
 					'sale'    => self::canonical_stored( $product->get_sale_price( 'edit' ) ),
 				),
+				'cash'        => self::raw_meta_pair( $id, 'cash' ),
 				'credit'      => self::raw_meta_pair( $id, 'credit' ),
 				'installment' => self::raw_meta_pair( $id, 'installment' ),
 			),

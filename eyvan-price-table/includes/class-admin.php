@@ -69,7 +69,7 @@ class EPT_Admin {
 						<button type="button" class="button button-primary ept-download-qr">دانلود QR</button>
 						<button type="button" class="button ept-print-qr">چاپ QR</button>
 					</div>
-					<p class="ept-panel-help">QR همین محصول اینجاست. می‌توانید دانلود کنید، چاپ کنید یا از همین صفحه اسکرین‌شات بگیرید. با اسکن، صفحه محصول باز می‌شود و جدول قیمت به صورت پاپ‌آپ دیده می‌شود.</p>
+					<p class="ept-panel-help">QR همین محصول اینجاست. می‌توانید دانلود کنید، چاپ کنید یا از همین صفحه اسکرین‌شات بگیرید. با اسکن، صفحهٔ مستقل <code dir="ltr">/pt/{slug}/</code> باز می‌شود و جدول قیمت بدون نمایش صفحهٔ محصول دیده می‌شود.</p>
 				</div>
 				<p class="ept-panel-help">محصول را جستجو کنید و روی نتیجه بزنید. لیست بسته نمی‌شود و می‌توانید محصول بعدی را هم انتخاب کنید. هر محصول به صورت برچسب اضافه می‌شود. برای تغییر ترتیب، برچسب‌ها را بکشید. اگر چیزی انتخاب نشود، جدول فقط قیمت همین محصول را نشان می‌دهد.</p>
 				<p class="form-field ept-picker-field">
@@ -103,8 +103,8 @@ class EPT_Admin {
 			?>
 			<div class="options_group ept-prices-group">
 				<p class="form-field ept-prices-note">
-					<label>قیمت‌های اعتباری و اقساطی</label>
-					<span>برای محصول متغیر، قیمت‌ها روی هر تنوع ذخیره می‌شوند. برای ویرایش، تب «تنوع‌ها» را باز کنید و قیمت‌ها را در هر تنوع وارد کنید. مقادیر فعلی:</span>
+					<label>قیمت‌های جدول ایوان</label>
+					<span>برای محصول متغیر، قیمت‌ها روی هر تنوع ذخیره می‌شوند. قیمت سایت از فیلدهای ووکامرس و قیمت‌های نقدی، اعتباری و اقساطی از متای افزونه خوانده می‌شوند. برای ویرایش، تب «تنوع‌ها» را باز کنید. مقادیر فعلی:</span>
 				</p>
 				<?php if ( empty( $children ) ) : ?>
 					<p class="ept-panel-help">هنوز تنوعی برای این محصول ساخته نشده است.</p>
@@ -115,6 +115,10 @@ class EPT_Admin {
 								<tr>
 									<th>تنوع</th>
 									<th>SKU</th>
+									<th>سایت عادی</th>
+									<th>سایت تخفیف</th>
+									<th>نقدی عادی</th>
+									<th>نقدی تخفیف</th>
 									<th>اعتباری عادی</th>
 									<th>اعتباری تخفیف</th>
 									<th>اقساطی عادی</th>
@@ -139,6 +143,10 @@ class EPT_Admin {
 									<tr>
 										<td><strong><?php echo esc_html( $name ); ?></strong><br><span class="ept-muted">#<?php echo esc_html( (string) $child_id ); ?></span></td>
 										<td dir="ltr"><?php echo esc_html( (string) $variation->get_sku() ); ?></td>
+										<td><?php echo esc_html( self::format_meta_price( $variation->get_regular_price( 'edit' ) ) ); ?></td>
+										<td><?php echo esc_html( self::format_meta_price( $variation->get_sale_price( 'edit' ) ) ); ?></td>
+										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CASH_REGULAR, true ) ) ); ?></td>
+										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CASH_SALE, true ) ) ); ?></td>
 										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CREDIT_REGULAR, true ) ) ); ?></td>
 										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CREDIT_SALE, true ) ) ); ?></td>
 										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_INSTALLMENT_REGULAR, true ) ) ); ?></td>
@@ -155,6 +163,8 @@ class EPT_Admin {
 			return;
 		}
 
+		$cash_regular        = (string) get_post_meta( $post_id, EPT_META_CASH_REGULAR, true );
+		$cash_sale           = (string) get_post_meta( $post_id, EPT_META_CASH_SALE, true );
 		$credit_regular      = (string) get_post_meta( $post_id, EPT_META_CREDIT_REGULAR, true );
 		$credit_sale         = (string) get_post_meta( $post_id, EPT_META_CREDIT_SALE, true );
 		$installment_regular = (string) get_post_meta( $post_id, EPT_META_INSTALLMENT_REGULAR, true );
@@ -162,10 +172,12 @@ class EPT_Admin {
 		?>
 		<div class="options_group ept-prices-group">
 			<p class="form-field ept-prices-note">
-				<label>قیمت‌های اعتباری و اقساطی</label>
-				<span>قیمت نقدی همان قیمت ووکامرس (تب عمومی: قیمت عادی و قیمت فروش ویژه) است. قیمت‌های اعتباری و اقساطی را اینجا وارد کنید؛ اگر قیمت عادی خالی باشد، آن قیمت در سایت نمایش داده نمی‌شود و تخفیف باید کمتر از قیمت عادی باشد.</span>
+				<label>قیمت‌های جدول ایوان</label>
+				<span>قیمت اصلی/حراج محصول در تب عمومی ووکامرس تنظیم می‌شود. قیمت نقدی، اعتباری و اقساطی این بخش مستقل‌اند و فقط در جدول نمایش داده می‌شوند؛ قیمت تخفیفی هر جفت باید از قیمت عادی کمتر باشد.</span>
 			</p>
 			<?php
+			self::price_field( 'ept_prices[cash_regular]', 'قیمت نقدی (عادی)', $cash_regular, 'مثلاً 1200000' );
+			self::price_field( 'ept_prices[cash_sale]', 'قیمت نقدی (تخفیف)', $cash_sale, 'اختیاری' );
 			self::price_field( 'ept_prices[credit_regular]', 'قیمت اعتباری (عادی)', $credit_regular, 'مثلاً 1200000' );
 			self::price_field( 'ept_prices[credit_sale]', 'قیمت اعتباری (تخفیف)', $credit_sale, 'اختیاری' );
 			self::price_field( 'ept_prices[installment_regular]', 'قیمت اقساطی (عادی)', $installment_regular, 'مثلاً 1350000' );
@@ -214,6 +226,8 @@ class EPT_Admin {
 			$variation_id = (int) $variation;
 		}
 
+		$cash_regular        = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CASH_REGULAR, true ) : '';
+		$cash_sale           = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CASH_SALE, true ) : '';
 		$credit_regular      = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CREDIT_REGULAR, true ) : '';
 		$credit_sale         = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CREDIT_SALE, true ) : '';
 		$installment_regular = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_INSTALLMENT_REGULAR, true ) : '';
@@ -221,6 +235,14 @@ class EPT_Admin {
 		$loop                = (int) $loop;
 		?>
 		<div class="ept-variation-prices">
+			<p class="form-row form-row-first ept-variation-price-field">
+				<label>قیمت نقدی (عادی)</label>
+				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][cash_regular]" value="<?php echo esc_attr( $cash_regular ); ?>" placeholder="اختیاری">
+			</p>
+			<p class="form-row form-row-last ept-variation-price-field">
+				<label>قیمت نقدی (تخفیف)</label>
+				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][cash_sale]" value="<?php echo esc_attr( $cash_sale ); ?>" placeholder="اختیاری">
+			</p>
 			<p class="form-row form-row-first ept-variation-price-field">
 				<label>قیمت اعتباری (عادی)</label>
 				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][credit_regular]" value="<?php echo esc_attr( $credit_regular ); ?>" placeholder="اختیاری">
@@ -273,6 +295,7 @@ class EPT_Admin {
 		$data = wp_unslash( $_POST['ept_prices'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
 		$labels  = array(
+			'cash'        => 'نقدی',
 			'credit'      => 'اعتباری',
 			'installment' => 'اقساطی',
 		);
@@ -317,6 +340,7 @@ class EPT_Admin {
 		$data = wp_unslash( $_POST['ept_variation_prices'][ $loop ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
 		$labels  = array(
+			'cash'        => 'نقدی',
 			'credit'      => 'اعتباری',
 			'installment' => 'اقساطی',
 		);

@@ -18,6 +18,8 @@ class EPT_Bulk_Edit_API {
 	 * @var string[]
 	 */
 	const FIELDS = array(
+		'site_regular',
+		'site_sale',
 		'cash_regular',
 		'cash_sale',
 		'credit_regular',
@@ -338,8 +340,12 @@ class EPT_Bulk_Edit_API {
 	private static function row_data( $product, $parent ) {
 		$id = $product->get_id();
 
-		$cash_regular = self::canonical( $product->get_regular_price( 'edit' ) );
-		$cash_sale    = self::canonical( $product->get_sale_price( 'edit' ) );
+		$site_regular = self::canonical( $product->get_regular_price( 'edit' ) );
+		$site_sale    = self::canonical( $product->get_sale_price( 'edit' ) );
+
+		$cash_keys    = EPT_Prices::meta_keys_for_type( 'cash' );
+		$cash_regular = self::canonical( get_post_meta( $id, $cash_keys['regular'], true ) );
+		$cash_sale    = self::canonical( get_post_meta( $id, $cash_keys['sale'], true ) );
 
 		$credit_keys      = EPT_Prices::meta_keys_for_type( 'credit' );
 		$installment_keys = EPT_Prices::meta_keys_for_type( 'installment' );
@@ -377,6 +383,8 @@ class EPT_Bulk_Edit_API {
 				)
 				: null,
 			'prices'        => array(
+				'site_regular'        => $site_regular,
+				'site_sale'           => $site_sale,
 				'cash_regular'        => $cash_regular,
 				'cash_sale'           => $cash_sale,
 				'credit_regular'      => $credit_regular,
@@ -522,6 +530,8 @@ class EPT_Bulk_Edit_API {
 		);
 		$prices = isset( $applied['prices'] ) && is_array( $applied['prices'] ) ? $applied['prices'] : array();
 
+		$out['prices']['site_regular'] = isset( $prices['site']['regular'] ) ? (string) $prices['site']['regular'] : '';
+		$out['prices']['site_sale']    = isset( $prices['site']['sale'] ) ? (string) $prices['site']['sale'] : '';
 		$out['prices']['cash_regular'] = isset( $prices['cash']['regular'] ) ? (string) $prices['cash']['regular'] : '';
 		$out['prices']['cash_sale']    = isset( $prices['cash']['sale'] ) ? (string) $prices['cash']['sale'] : '';
 

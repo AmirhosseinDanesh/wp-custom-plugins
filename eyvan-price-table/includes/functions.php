@@ -11,12 +11,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! function_exists( 'ept_get_prices' ) ) {
 	/**
-	 * All three price types for a product/variation.
+	 * All four price types for a product/variation.
 	 *
-	 * Returns an array with keys cash, credit, installment. Each item has:
+	 * Returns an array with keys site, cash, credit, installment. Each item has:
 	 * regular, sale, effective, on_sale, from, text, regular_text, sale_text.
-	 * For a variable parent product, cash/credit/installment are "from"
-	 * summaries (lowest effective price across published variations).
+	 * For a variable parent product, all four are "from" summaries (lowest
+	 * effective price across published variations).
 	 *
 	 * @param int $product_id Product or variation ID. Defaults to current post.
 	 * @return array
@@ -42,7 +42,7 @@ if ( ! function_exists( 'ept_price_html' ) ) {
 	 * Safe HTML for one price type.
 	 *
 	 * @param int    $product_id Product or variation ID.
-	 * @param string $type       cash|credit|installment.
+	 * @param string $type       site|cash|credit|installment.
 	 * @param bool   $currency   Append currency symbol.
 	 * @return string
 	 */

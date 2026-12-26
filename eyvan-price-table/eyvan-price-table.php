@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       جدول قیمت ایوان
  * Plugin URI:        https://dndv.ir
- * Description:       جدول قیمت شیرآلات با ورود از QR، پاپ‌آپ صفحه محصول، شورت‌کد، نمایش قیمت‌های اعتباری و اقساطی در سایت و پل ارتباطی REST با برنامهٔ همگام‌ساز اکسل.
- * Version:           2.1.0
+ * Description:       جدول قیمت شیرآلات با ورود از QR، صفحهٔ مستقل /pt/{slug}/، پاپ‌آپ صفحه محصول، شورت‌کد، نمایش قیمت‌های نقدی، سایت، اعتباری و اقساطی در سایت و پل ارتباطی REST با برنامهٔ همگام‌ساز اکسل.
+ * Version:           2.3.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * WC requires at least: 5.0
@@ -19,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPT_VERSION', '2.1.0' );
-define( 'EPT_API_VERSION', 1 );
+define( 'EPT_VERSION', '2.3.0' );
+define( 'EPT_API_VERSION', 2 );
 define( 'EPT_FILE', __FILE__ );
 define( 'EPT_PATH', plugin_dir_path( __FILE__ ) );
 define( 'EPT_URL', plugin_dir_url( __FILE__ ) );
@@ -28,9 +28,11 @@ define( 'EPT_OPTION', 'ept_settings' );
 define( 'EPT_META_ITEMS', '_ept_table_items' );
 
 /*
- * Price meta keys. Cash prices stay in WooCommerce native fields
- * (_regular_price / _sale_price); credit and installment prices live here.
+ * Price-table values are stored independently from the WooCommerce site price.
+ * Only site_regular/site_sale use WooCommerce native price fields.
  */
+define( 'EPT_META_CASH_REGULAR', '_ept_cash_regular' );
+define( 'EPT_META_CASH_SALE', '_ept_cash_sale' );
 define( 'EPT_META_CREDIT_REGULAR', '_ept_credit_regular' );
 define( 'EPT_META_CREDIT_SALE', '_ept_credit_sale' );
 define( 'EPT_META_INSTALLMENT_REGULAR', '_ept_installment_regular' );
@@ -48,6 +50,7 @@ require_once EPT_PATH . 'includes/class-bulk-edit-api.php';
 require_once EPT_PATH . 'includes/class-bulk-edit.php';
 require_once EPT_PATH . 'includes/class-admin.php';
 require_once EPT_PATH . 'includes/class-frontend.php';
+require_once EPT_PATH . 'includes/class-landing.php';
 require_once EPT_PATH . 'includes/class-display.php';
 
 /**
@@ -71,6 +74,7 @@ function ept_boot() {
 	EPT_Settings::init();
 	EPT_Admin::init();
 	EPT_Frontend::init();
+	EPT_Landing::init();
 	EPT_Display::init();
 
 	add_action( 'init', array( 'EPT_Prices', 'register_meta' ), 20 );
@@ -85,5 +89,8 @@ function ept_activate() {
 		add_option( EPT_OPTION, EPT_Settings::defaults() );
 	}
 	EPT_Settings::maybe_upgrade();
+	EPT_Landing::add_rewrite_rules();
+	flush_rewrite_rules( false );
+	update_option( EPT_Landing::OPTION, EPT_VERSION );
 }
 register_activation_hook( __FILE__, 'ept_activate' );

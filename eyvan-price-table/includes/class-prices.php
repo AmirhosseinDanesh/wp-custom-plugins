@@ -2,9 +2,9 @@
 /**
  * Price resolution, storage helpers and display formatting.
  *
- * Prices are never calculated. Cash prices come from WooCommerce native
- * fields and credit/installment prices come from the meta fields stored by
- * the sync app (or edited manually in the product screen).
+ * Prices are never calculated. Site prices come from WooCommerce native
+ * fields; cash, credit and installment pairs are stored independently in
+ * plugin meta by the sync app or edited manually in the product screen.
  *
  * @package EyvanPriceTable
  */
@@ -20,6 +20,8 @@ class EPT_Prices {
 	 */
 	public static function register_meta() {
 		$keys = array(
+			EPT_META_CASH_REGULAR,
+			EPT_META_CASH_SALE,
 			EPT_META_CREDIT_REGULAR,
 			EPT_META_CREDIT_SALE,
 			EPT_META_INSTALLMENT_REGULAR,
@@ -143,13 +145,17 @@ class EPT_Prices {
 	}
 
 	/**
-	 * Stored credit and installment pairs for one product or variation.
+	 * Stored cash, credit and installment pairs for one product or variation.
 	 *
 	 * @param int $post_id Product or variation ID.
 	 * @return array
 	 */
 	public static function stored_pairs( $post_id ) {
 		return array(
+			'cash'        => self::pair_from_values(
+				get_post_meta( $post_id, EPT_META_CASH_REGULAR, true ),
+				get_post_meta( $post_id, EPT_META_CASH_SALE, true )
+			),
 			'credit'      => self::pair_from_values(
 				get_post_meta( $post_id, EPT_META_CREDIT_REGULAR, true ),
 				get_post_meta( $post_id, EPT_META_CREDIT_SALE, true )
@@ -162,41 +168,34 @@ class EPT_Prices {
 	}
 
 	/**
-	 * Cash pair from WooCommerce (respects the active sale price).
+	 * Site pair from WooCommerce native regular/sale fields.
+	 *
+	 * @param WC_Product $product Product or variation.
+	 * @return array
+	 */
+	public static function site_pair( $product ) {
+		$regular = self::to_float( $product->get_regular_price() );
+		$sale    = self::to_float( $product->get_sale_price() );
+		$pair    = self::pair_from_values( $regular, $sale );
+		$on_sale = $product->is_on_sale() && $pair['on_sale'];
+		if ( ! $on_sale ) {
+			$pair['sale']      = null;
+			$pair['effective'] = $regular;
+			$pair['on_sale']   = false;
+		}
+		return $pair;
+	}
+
+	/**
+	 * Cash pair stored independently from WooCommerce native site prices.
 	 *
 	 * @param WC_Product $product Product or variation.
 	 * @return array
 	 */
 	public static function cash_pair( $product ) {
-		$regular   = self::to_float( $product->get_regular_price() );
-		$effective = self::to_float( $product->get_price() );
-		$sale      = self::to_float( $product->get_sale_price() );
-
-		if ( null !== $regular && $regular <= 0 ) {
-			$regular = null;
-		}
-		if ( null !== $sale && $sale <= 0 ) {
-			$sale = null;
-		}
-		if ( null === $effective && null !== $regular ) {
-			$effective = $regular;
-		}
-		if ( null !== $effective && $effective <= 0 ) {
-			$effective = null;
-		}
-
-		$on_sale = $product->is_on_sale()
-			&& null !== $regular
-			&& null !== $sale
-			&& null !== $effective
-			&& $sale < $regular;
-
-		return array(
-			'regular'   => $regular,
-			'sale'      => $on_sale ? $sale : null,
-			'effective' => $on_sale ? $sale : $effective,
-			'on_sale'   => $on_sale,
-			'from'      => false,
+		return self::pair_from_values(
+			get_post_meta( $product->get_id(), EPT_META_CASH_REGULAR, true ),
+			get_post_meta( $product->get_id(), EPT_META_CASH_SALE, true )
 		);
 	}
 
@@ -228,18 +227,19 @@ class EPT_Prices {
 	 */
 	private static function variable_from_pairs( $product ) {
 		$min = array(
+			'site'        => null,
 			'cash'        => null,
 			'credit'      => null,
 			'installment' => null,
 		);
 
 		foreach ( self::published_variations( $product ) as $variation ) {
-			$cash = self::cash_pair( $variation );
-			if ( null !== $cash['effective'] ) {
-				$min['cash'] = ( null === $min['cash'] ) ? $cash['effective'] : min( $min['cash'], $cash['effective'] );
+			$site = self::site_pair( $variation );
+			if ( null !== $site['effective'] ) {
+				$min['site'] = ( null === $min['site'] ) ? $site['effective'] : min( $min['site'], $site['effective'] );
 			}
 			$stored = self::stored_pairs( $variation->get_id() );
-			foreach ( array( 'credit', 'installment' ) as $type ) {
+			foreach ( array( 'cash', 'credit', 'installment' ) as $type ) {
 				$effective = $stored[ $type ]['effective'];
 				if ( null !== $effective ) {
 					$min[ $type ] = ( null === $min[ $type ] ) ? $effective : min( $min[ $type ], $effective );
@@ -264,6 +264,7 @@ class EPT_Prices {
 	public static function public_prices( $product ) {
 		if ( ! $product || ! $product->exists() ) {
 			return array(
+				'site'        => self::decorate( self::empty_pair() ),
 				'cash'        => self::decorate( self::empty_pair() ),
 				'credit'      => self::decorate( self::empty_pair() ),
 				'installment' => self::decorate( self::empty_pair() ),
@@ -274,13 +275,13 @@ class EPT_Prices {
 			$pairs = self::variable_from_pairs( $product );
 		} else {
 			$pairs = array_merge(
-				array( 'cash' => self::cash_pair( $product ) ),
+				array( 'site' => self::site_pair( $product ) ),
 				self::stored_pairs( $product->get_id() )
 			);
 		}
 
 		$out = array();
-		foreach ( array( 'cash', 'credit', 'installment' ) as $type ) {
+		foreach ( array( 'site', 'cash', 'credit', 'installment' ) as $type ) {
 			$out[ $type ] = self::decorate( $pairs[ $type ] );
 		}
 		return $out;
@@ -506,7 +507,7 @@ class EPT_Prices {
 	 * Save a validated pair into post meta. Empty strings delete the meta.
 	 *
 	 * @param int    $post_id Post ID.
-	 * @param string $type    "credit" or "installment".
+	 * @param string $type    "cash", "credit" or "installment".
 	 * @param string $regular Regular value.
 	 * @param string $sale    Sale value.
 	 * @return bool Whether anything changed.
@@ -541,10 +542,13 @@ class EPT_Prices {
 	/**
 	 * Meta keys for a stored price type.
 	 *
-	 * @param string $type "credit" or "installment".
+	 * @param string $type "cash", "credit" or "installment".
 	 * @return array|null
 	 */
 	public static function meta_keys_for_type( $type ) {
+		if ( 'cash' === $type ) {
+			return array( 'regular' => EPT_META_CASH_REGULAR, 'sale' => EPT_META_CASH_SALE );
+		}
 		if ( 'credit' === $type ) {
 			return array( 'regular' => EPT_META_CREDIT_REGULAR, 'sale' => EPT_META_CREDIT_SALE );
 		}
@@ -973,7 +977,7 @@ class EPT_Prices {
 	}
 
 	/**
-	 * One table row with all three price types.
+	 * One table row with all four price types.
 	 *
 	 * @param WC_Product $product Product.
 	 * @param string     $color   Normalized color.
@@ -993,7 +997,7 @@ class EPT_Prices {
 			if ( $match_variation ) {
 				$matched = true;
 				$pairs   = array_merge(
-					array( 'cash' => self::cash_pair( $match_variation ) ),
+					array( 'site' => self::site_pair( $match_variation ) ),
 					self::stored_pairs( $match_variation->get_id() )
 				);
 			} else {
@@ -1001,13 +1005,13 @@ class EPT_Prices {
 			}
 		} else {
 			$pairs = array_merge(
-				array( 'cash' => self::cash_pair( $product ) ),
+				array( 'site' => self::site_pair( $product ) ),
 				self::stored_pairs( $product->get_id() )
 			);
 		}
 
 		$prices = array();
-		foreach ( array( 'cash', 'credit', 'installment' ) as $type ) {
+		foreach ( array( 'site', 'cash', 'credit', 'installment' ) as $type ) {
 			$prices[ $type ] = self::decorate( $pairs[ $type ] );
 		}
 
@@ -1016,6 +1020,7 @@ class EPT_Prices {
 			'name'          => $product->get_name(),
 			'prices'        => $prices,
 			'color_matched' => $matched,
+			'site_label'    => $prices['site']['text'],
 			'cash_label'    => $prices['cash']['text'],
 			'credit_label'  => $prices['credit']['text'],
 			'install_label' => $prices['installment']['text'],
@@ -1135,17 +1140,24 @@ class EPT_Prices {
 	}
 
 	/**
-	 * QR landing URL for a product.
+	 * QR landing URL for a product: /pt/{slug}/
 	 *
 	 * @param int $product_id Product ID.
 	 * @return string
 	 */
 	public static function qr_url( $product_id ) {
-		$url = get_permalink( $product_id );
-		return add_query_arg(
-			EPT_Settings::get( 'url_param' ),
-			EPT_Settings::get( 'url_value' ),
-			$url
-		);
+		$product_id = absint( $product_id );
+		if ( ! $product_id ) {
+			return '';
+		}
+		$slug = (string) get_post_field( 'post_name', $product_id );
+		if ( '' === $slug ) {
+			$product = wc_get_product( $product_id );
+			$slug    = $product ? (string) $product->get_slug() : '';
+		}
+		if ( '' === $slug ) {
+			return '';
+		}
+		return home_url( '/pt/' . $slug . '/' );
 	}
 }
