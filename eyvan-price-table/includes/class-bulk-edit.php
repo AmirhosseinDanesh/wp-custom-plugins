@@ -209,14 +209,10 @@ class EPT_Bulk_Edit {
 					<label>
 						<span>ستون</span>
 						<select id="ept-be-bulk-field">
-							<option value="site_regular">قیمت سایت (عادی)</option>
-							<option value="site_sale">قیمت سایت (تخفیف)</option>
-							<option value="cash_regular">نقدی عادی</option>
-							<option value="cash_sale">نقدی تخفیف</option>
-							<option value="credit_regular">اعتباری عادی</option>
-							<option value="credit_sale">اعتباری تخفیف</option>
-							<option value="installment_regular">اقساطی عادی</option>
-							<option value="installment_sale">اقساطی تخفیف</option>
+							<option value="site">قیمت سایت</option>
+							<option value="cash">قیمت نقدی</option>
+							<option value="credit">قیمت اعتباری</option>
+							<option value="installment">قیمت اقساطی</option>
 						</select>
 					</label>
 					<label>
@@ -225,7 +221,6 @@ class EPT_Bulk_Edit {
 							<option value="set">تنظیم مقدار ثابت</option>
 							<option value="increase">افزایش درصدی</option>
 							<option value="decrease">کاهش درصدی</option>
-							<option value="discount">تخفیف X٪ از قیمت عادی</option>
 							<option value="clear">پاک کردن (خالی)</option>
 						</select>
 					</label>
@@ -252,21 +247,16 @@ class EPT_Bulk_Edit {
 								<th class="ept-be-col-check"><input type="checkbox" id="ept-be-check-all" title="انتخاب همهٔ این صفحه"></th>
 								<th>محصول / تنوع</th>
 								<th>SKU</th>
-								<th>سایت عادی</th>
-								<th>سایت تخفیف</th>
-								<th>نقدی عادی</th>
-								<th>نقدی تخفیف</th>
-								<th>اعتباری عادی</th>
-								<th>اعتباری تخفیف</th>
-								<th>اقساطی عادی</th>
-								<th>اقساطی تخفیف</th>
-								<th>تخفیف</th>
+								<th>قیمت سایت</th>
+								<th>قیمت نقدی</th>
+								<th>قیمت اعتباری</th>
+								<th>قیمت اقساطی</th>
 								<th>آخرین به‌روزرسانی</th>
 								<th>وضعیت</th>
 							</tr>
 						</thead>
 						<tbody id="ept-be-tbody">
-							<tr><td colspan="14" class="ept-be-empty">در حال بارگذاری…</td></tr>
+							<tr><td colspan="9" class="ept-be-empty">در حال بارگذاری…</td></tr>
 						</tbody>
 					</table>
 				</div>

@@ -104,7 +104,7 @@ class EPT_Admin {
 			<div class="options_group ept-prices-group">
 				<p class="form-field ept-prices-note">
 					<label>قیمت‌های جدول ایوان</label>
-					<span>برای محصول متغیر، قیمت‌ها روی هر تنوع ذخیره می‌شوند. قیمت سایت از فیلدهای ووکامرس و قیمت‌های نقدی، اعتباری و اقساطی از متای افزونه خوانده می‌شوند. برای ویرایش، تب «تنوع‌ها» را باز کنید. مقادیر فعلی:</span>
+					<span>برای محصول متغیر، قیمت‌ها روی هر تنوع ذخیره می‌شوند. قیمت سایت از فیلد قیمت معمولی ووکامرس و قیمت‌های نقدی، اعتباری و اقساطی از متای افزونه خوانده می‌شوند. برای ویرایش، تب «تنوع‌ها» را باز کنید. مقادیر فعلی:</span>
 				</p>
 				<?php if ( empty( $children ) ) : ?>
 					<p class="ept-panel-help">هنوز تنوعی برای این محصول ساخته نشده است.</p>
@@ -115,14 +115,10 @@ class EPT_Admin {
 								<tr>
 									<th>تنوع</th>
 									<th>SKU</th>
-									<th>سایت عادی</th>
-									<th>سایت تخفیف</th>
-									<th>نقدی عادی</th>
-									<th>نقدی تخفیف</th>
-									<th>اعتباری عادی</th>
-									<th>اعتباری تخفیف</th>
-									<th>اقساطی عادی</th>
-									<th>اقساطی تخفیف</th>
+									<th>قیمت سایت</th>
+									<th>قیمت نقدی</th>
+									<th>قیمت اعتباری</th>
+									<th>قیمت اقساطی</th>
 									<th>آخرین به‌روزرسانی</th>
 								</tr>
 							</thead>
@@ -144,13 +140,9 @@ class EPT_Admin {
 										<td><strong><?php echo esc_html( $name ); ?></strong><br><span class="ept-muted">#<?php echo esc_html( (string) $child_id ); ?></span></td>
 										<td dir="ltr"><?php echo esc_html( (string) $variation->get_sku() ); ?></td>
 										<td><?php echo esc_html( self::format_meta_price( $variation->get_regular_price( 'edit' ) ) ); ?></td>
-										<td><?php echo esc_html( self::format_meta_price( $variation->get_sale_price( 'edit' ) ) ); ?></td>
-										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CASH_REGULAR, true ) ) ); ?></td>
-										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CASH_SALE, true ) ) ); ?></td>
-										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CREDIT_REGULAR, true ) ) ); ?></td>
-										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CREDIT_SALE, true ) ) ); ?></td>
-										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_INSTALLMENT_REGULAR, true ) ) ); ?></td>
-										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_INSTALLMENT_SALE, true ) ) ); ?></td>
+										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CASH, true ) ) ); ?></td>
+										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_CREDIT, true ) ) ); ?></td>
+										<td><?php echo esc_html( self::format_meta_price( get_post_meta( $child_id, EPT_META_INSTALLMENT, true ) ) ); ?></td>
 										<td class="ept-sync-cell"><?php echo esc_html( self::sync_label( $child_id ) ); ?></td>
 									</tr>
 								<?php endforeach; ?>
@@ -163,25 +155,19 @@ class EPT_Admin {
 			return;
 		}
 
-		$cash_regular        = (string) get_post_meta( $post_id, EPT_META_CASH_REGULAR, true );
-		$cash_sale           = (string) get_post_meta( $post_id, EPT_META_CASH_SALE, true );
-		$credit_regular      = (string) get_post_meta( $post_id, EPT_META_CREDIT_REGULAR, true );
-		$credit_sale         = (string) get_post_meta( $post_id, EPT_META_CREDIT_SALE, true );
-		$installment_regular = (string) get_post_meta( $post_id, EPT_META_INSTALLMENT_REGULAR, true );
-		$installment_sale    = (string) get_post_meta( $post_id, EPT_META_INSTALLMENT_SALE, true );
+		$cash        = (string) get_post_meta( $post_id, EPT_META_CASH, true );
+		$credit      = (string) get_post_meta( $post_id, EPT_META_CREDIT, true );
+		$installment = (string) get_post_meta( $post_id, EPT_META_INSTALLMENT, true );
 		?>
 		<div class="options_group ept-prices-group">
 			<p class="form-field ept-prices-note">
 				<label>قیمت‌های جدول ایوان</label>
-				<span>قیمت اصلی/حراج محصول در تب عمومی ووکامرس تنظیم می‌شود. قیمت نقدی، اعتباری و اقساطی این بخش مستقل‌اند و فقط در جدول نمایش داده می‌شوند؛ قیمت تخفیفی هر جفت باید از قیمت عادی کمتر باشد.</span>
+				<span>قیمت سایت همان قیمت معمولی محصول در تب «عمومی» ووکامرس است. قیمت نقدی، اعتباری و اقساطی این بخش مستقل‌اند و فقط در جدول نمایش داده می‌شوند.</span>
 			</p>
 			<?php
-			self::price_field( 'ept_prices[cash_regular]', 'قیمت نقدی (عادی)', $cash_regular, 'مثلاً 1200000' );
-			self::price_field( 'ept_prices[cash_sale]', 'قیمت نقدی (تخفیف)', $cash_sale, 'اختیاری' );
-			self::price_field( 'ept_prices[credit_regular]', 'قیمت اعتباری (عادی)', $credit_regular, 'مثلاً 1200000' );
-			self::price_field( 'ept_prices[credit_sale]', 'قیمت اعتباری (تخفیف)', $credit_sale, 'اختیاری' );
-			self::price_field( 'ept_prices[installment_regular]', 'قیمت اقساطی (عادی)', $installment_regular, 'مثلاً 1350000' );
-			self::price_field( 'ept_prices[installment_sale]', 'قیمت اقساطی (تخفیف)', $installment_sale, 'اختیاری' );
+			self::price_field( 'ept_prices[cash]', 'قیمت نقدی', $cash, 'مثلاً 1200000' );
+			self::price_field( 'ept_prices[credit]', 'قیمت اعتباری', $credit, 'مثلاً 1200000' );
+			self::price_field( 'ept_prices[installment]', 'قیمت اقساطی', $installment, 'مثلاً 1350000' );
 			?>
 			<p class="form-field ept-prices-sync">
 				<label>آخرین به‌روزرسانی</label>
@@ -226,38 +212,23 @@ class EPT_Admin {
 			$variation_id = (int) $variation;
 		}
 
-		$cash_regular        = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CASH_REGULAR, true ) : '';
-		$cash_sale           = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CASH_SALE, true ) : '';
-		$credit_regular      = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CREDIT_REGULAR, true ) : '';
-		$credit_sale         = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CREDIT_SALE, true ) : '';
-		$installment_regular = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_INSTALLMENT_REGULAR, true ) : '';
-		$installment_sale    = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_INSTALLMENT_SALE, true ) : '';
-		$loop                = (int) $loop;
+		$cash        = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CASH, true ) : '';
+		$credit      = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_CREDIT, true ) : '';
+		$installment = $variation_id ? (string) get_post_meta( $variation_id, EPT_META_INSTALLMENT, true ) : '';
+		$loop        = (int) $loop;
 		?>
 		<div class="ept-variation-prices">
 			<p class="form-row form-row-first ept-variation-price-field">
-				<label>قیمت نقدی (عادی)</label>
-				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][cash_regular]" value="<?php echo esc_attr( $cash_regular ); ?>" placeholder="اختیاری">
+				<label>قیمت نقدی</label>
+				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][cash]" value="<?php echo esc_attr( $cash ); ?>" placeholder="اختیاری">
 			</p>
 			<p class="form-row form-row-last ept-variation-price-field">
-				<label>قیمت نقدی (تخفیف)</label>
-				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][cash_sale]" value="<?php echo esc_attr( $cash_sale ); ?>" placeholder="اختیاری">
+				<label>قیمت اعتباری</label>
+				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][credit]" value="<?php echo esc_attr( $credit ); ?>" placeholder="اختیاری">
 			</p>
-			<p class="form-row form-row-first ept-variation-price-field">
-				<label>قیمت اعتباری (عادی)</label>
-				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][credit_regular]" value="<?php echo esc_attr( $credit_regular ); ?>" placeholder="اختیاری">
-			</p>
-			<p class="form-row form-row-last ept-variation-price-field">
-				<label>قیمت اعتباری (تخفیف)</label>
-				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][credit_sale]" value="<?php echo esc_attr( $credit_sale ); ?>" placeholder="اختیاری">
-			</p>
-			<p class="form-row form-row-first ept-variation-price-field">
-				<label>قیمت اقساطی (عادی)</label>
-				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][installment_regular]" value="<?php echo esc_attr( $installment_regular ); ?>" placeholder="اختیاری">
-			</p>
-			<p class="form-row form-row-last ept-variation-price-field">
-				<label>قیمت اقساطی (تخفیف)</label>
-				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][installment_sale]" value="<?php echo esc_attr( $installment_sale ); ?>" placeholder="اختیاری">
+			<p class="form-row form-row-full ept-variation-price-field">
+				<label>قیمت اقساطی</label>
+				<input type="text" class="short wc_input_price" dir="ltr" inputmode="decimal" name="ept_variation_prices[<?php echo esc_attr( (string) $loop ); ?>][installment]" value="<?php echo esc_attr( $installment ); ?>" placeholder="اختیاری">
 			</p>
 			<p class="form-row form-row-full ept-variation-sync"><?php echo esc_html( self::sync_label( $variation_id ) ); ?></p>
 		</div>
@@ -301,14 +272,13 @@ class EPT_Admin {
 		);
 		$changed = false;
 		foreach ( $labels as $type => $label ) {
-			$reg_raw  = isset( $data[ $type . '_regular' ] ) ? $data[ $type . '_regular' ] : '';
-			$sale_raw = isset( $data[ $type . '_sale' ] ) ? $data[ $type . '_sale' ] : '';
-			$result   = EPT_Prices::validate_pair_inputs( $reg_raw, $sale_raw );
+			$raw    = isset( $data[ $type ] ) ? $data[ $type ] : '';
+			$result = EPT_Prices::validate_price_input( $raw );
 			if ( null !== $result['error'] ) {
 				self::push_notice( 'قیمت ' . $label . ': ' . $result['error'], 'error' );
 				continue;
 			}
-			if ( EPT_Prices::save_stored_pair( $product_id, $type, $result['regular'], $result['sale'] ) ) {
+			if ( EPT_Prices::save_price( $product_id, $type, $result['value'] ) ) {
 				$changed = true;
 			}
 		}
@@ -346,14 +316,13 @@ class EPT_Admin {
 		);
 		$changed = false;
 		foreach ( $labels as $type => $label ) {
-			$reg_raw  = isset( $data[ $type . '_regular' ] ) ? $data[ $type . '_regular' ] : '';
-			$sale_raw = isset( $data[ $type . '_sale' ] ) ? $data[ $type . '_sale' ] : '';
-			$result   = EPT_Prices::validate_pair_inputs( $reg_raw, $sale_raw );
+			$raw    = isset( $data[ $type ] ) ? $data[ $type ] : '';
+			$result = EPT_Prices::validate_price_input( $raw );
 			if ( null !== $result['error'] ) {
 				self::push_notice( 'تنوع #' . $variation_id . ' — قیمت ' . $label . ': ' . $result['error'], 'error' );
 				continue;
 			}
-			if ( EPT_Prices::save_stored_pair( $variation_id, $type, $result['regular'], $result['sale'] ) ) {
+			if ( EPT_Prices::save_price( $variation_id, $type, $result['value'] ) ) {
 				$changed = true;
 			}
 		}

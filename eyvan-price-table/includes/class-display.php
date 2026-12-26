@@ -76,11 +76,11 @@ class EPT_Display {
 		);
 		$rows = '';
 		foreach ( $labels as $type => $label ) {
-			$pair  = ! empty( $prices[ $type ] ) ? $prices[ $type ] : EPT_Prices::decorate( EPT_Prices::empty_pair() );
-			$empty = ( null === $pair['effective'] );
+			$price = ! empty( $prices[ $type ] ) ? $prices[ $type ] : EPT_Prices::empty_price();
+			$empty = ( null === $price['value'] );
 			$rows .= '<span class="ept-price-extra-row ept-price-extra-' . esc_attr( $type ) . ( $empty ? ' is-empty' : '' ) . '">'
 				. '<span class="ept-price-extra-label">' . esc_html( $label ) . ':</span> '
-				. '<span class="ept-price-extra-value">' . EPT_Prices::price_html( $pair, true ) . '</span>'
+				. '<span class="ept-price-extra-value">' . EPT_Prices::price_html( $price, true ) . '</span>'
 				. '</span>';
 		}
 		return $rows;

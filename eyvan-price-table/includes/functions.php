@@ -14,9 +14,9 @@ if ( ! function_exists( 'ept_get_prices' ) ) {
 	 * All four price types for a product/variation.
 	 *
 	 * Returns an array with keys site, cash, credit, installment. Each item has:
-	 * regular, sale, effective, on_sale, from, text, regular_text, sale_text.
+	 * value, text, from. Each type is a single price.
 	 * For a variable parent product, all four are "from" summaries (lowest
-	 * effective price across published variations).
+	 * value across published variations).
 	 *
 	 * @param int $product_id Product or variation ID. Defaults to current post.
 	 * @return array
@@ -51,7 +51,7 @@ if ( ! function_exists( 'ept_price_html' ) ) {
 		if ( empty( $prices ) ) {
 			return '';
 		}
-		$pair = ! empty( $prices[ $type ] ) ? $prices[ $type ] : EPT_Prices::decorate( EPT_Prices::empty_pair() );
-		return EPT_Prices::price_html( $pair, $currency );
+		$price = ! empty( $prices[ $type ] ) ? $prices[ $type ] : EPT_Prices::empty_price();
+		return EPT_Prices::price_html( $price, $currency );
 	}
 }

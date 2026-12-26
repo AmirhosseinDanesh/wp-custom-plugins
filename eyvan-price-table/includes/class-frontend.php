@@ -96,7 +96,7 @@ class EPT_Frontend {
 		}
 
 		$prices = EPT_Prices::public_prices( $product );
-		$pair   = ! empty( $prices[ $type ] ) ? $prices[ $type ] : EPT_Prices::decorate( EPT_Prices::empty_pair() );
+		$price  = ! empty( $prices[ $type ] ) ? $prices[ $type ] : EPT_Prices::empty_price();
 
 		$labels = array(
 			'site'        => 'قیمت سایت',
@@ -111,7 +111,7 @@ class EPT_Frontend {
 		if ( $show_label ) {
 			$html .= '<span class="ept-shortcode-label">' . esc_html( $labels[ $type ] ) . ':</span> ';
 		}
-		$html .= EPT_Prices::price_html( $pair, $currency );
+		$html .= EPT_Prices::price_html( $price, $currency );
 		$html .= '</span>';
 		return $html;
 	}

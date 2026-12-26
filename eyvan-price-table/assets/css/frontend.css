@@ -57,24 +57,6 @@ body.ept-lock {
 	font-weight: 700;
 }
 
-.ept-price-extra-value del,
-.ept-price-extra-value .ept-price-regular,
-.ept-table del,
-.ept-table .ept-price-regular {
-	opacity: 0.65;
-	text-decoration: line-through;
-	margin-left: 4px;
-}
-
-.ept-price-extra-value ins,
-.ept-price-extra-value .ept-price-sale,
-.ept-table ins,
-.ept-table .ept-price-sale {
-	text-decoration: none;
-	font-weight: 700;
-	color: #d32027;
-}
-
 .ept-price-extra-value .ept-price-currency,
 .ept-shortcode-price .ept-price-currency {
 	font-size: 0.85em;
@@ -351,24 +333,6 @@ body.ept-lock {
 	color: #6b7168;
 	font-weight: 500 !important;
 	white-space: normal !important;
-}
-
-.ept-cell-price.is-sale {
-	display: inline-flex;
-	align-items: baseline;
-	gap: 3px;
-	flex-wrap: nowrap;
-}
-
-.ept-cell-price.is-sale del {
-	opacity: 0.65;
-	text-decoration: line-through;
-}
-
-.ept-cell-price.is-sale ins {
-	text-decoration: none;
-	font-weight: 700;
-	color: #d32027;
 }
 
 .ept-cell-prefix {

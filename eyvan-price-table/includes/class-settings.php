@@ -187,7 +187,7 @@ class EPT_Settings {
 				return;
 			}
 			?>
-			<p class="ept-lead">قیمت‌های نقدی، اعتباری و اقساطی جدول از داده‌های ذخیره‌شده (همگام‌سازی با برنامهٔ اکسل یا ویرایش دستی محصول) خوانده می‌شوند. قیمت سایت از فیلدهای قیمت ووکامرس برای شورت‌کد، API و ویرایش گروهی استفاده می‌شود. افزونه هیچ قیمتی را محاسبه نمی‌کند.</p>
+			<p class="ept-lead">چهار قیمت سایت، نقدی، اعتباری و اقساطی نمایش داده می‌شوند. قیمت سایت از فیلد قیمت معمولی ووکامرس برای شورت‌کد، API و ویرایش گروهی استفاده می‌شود و قیمت‌های نقدی، اعتباری و اقساطی از داده‌های ذخیره‌شده (همگام‌سازی با برنامهٔ اکسل یا ویرایش دستی محصول) خوانده می‌شوند. افزونه هیچ قیمتی را محاسبه نمی‌کند.</p>
 
 			<form method="post" action="options.php" class="ept-settings-form">
 				<?php settings_fields( 'ept_settings_group' ); ?>
@@ -257,10 +257,10 @@ class EPT_Settings {
 					<div class="ept-span-2 ept-meta-keys">
 						<span>کلیدهای متای قیمت‌ها (برای جت‌انجین و کدنویسی):</span>
 						<ul>
-							<li><code dir="ltr">_regular_price</code> و <code dir="ltr">_sale_price</code> — قیمت اصلی عادی/تخفیفی سایت ووکامرس</li>
-							<li><code dir="ltr"><?php echo esc_html( EPT_META_CASH_REGULAR ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_CASH_SALE ); ?></code> — قیمت نقدی عادی و تخفیف جدول</li>
-							<li><code dir="ltr"><?php echo esc_html( EPT_META_CREDIT_REGULAR ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_CREDIT_SALE ); ?></code> — قیمت اعتباری عادی و تخفیف</li>
-							<li><code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT_REGULAR ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT_SALE ); ?></code> — قیمت اقساطی عادی و تخفیف</li>
+							<li><code dir="ltr">_regular_price</code> — قیمت سایت (قیمت معمولی محصول در ووکامرس)</li>
+							<li><code dir="ltr"><?php echo esc_html( EPT_META_CASH ); ?></code> — قیمت نقدی جدول</li>
+							<li><code dir="ltr"><?php echo esc_html( EPT_META_CREDIT ); ?></code> — قیمت اعتباری</li>
+							<li><code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT ); ?></code> — قیمت اقساطی</li>
 							<li><code dir="ltr"><?php echo esc_html( EPT_META_CREDIT_FROM ); ?></code> و <code dir="ltr"><?php echo esc_html( EPT_META_INSTALLMENT_FROM ); ?></code> — خلاصهٔ «از» روی محصول متغیر</li>
 						</ul>
 						<p class="ept-help">در جت‌انجین از منبع Meta Field با همین کلیدها استفاده کنید. شورت‌کد نمایش قیمت: <code dir="ltr">[ept_price type="credit" id="0" label="yes"]</code> (نوع‌ها: site، cash، credit، installment). تابع کمکی: <code dir="ltr">ept_get_prices( $product_id )</code></p>

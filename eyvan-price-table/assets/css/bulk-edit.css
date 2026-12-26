@@ -139,7 +139,7 @@
 }
 
 .ept-be-table {
-	min-width: 1180px;
+	min-width: 980px;
 }
 
 .ept-be-table th,
@@ -287,14 +287,6 @@
 	max-width: 120px;
 	margin-top: 2px;
 	line-height: 1.5;
-}
-
-.ept-be-discount {
-	font-size: 11px;
-	white-space: normal;
-	min-width: 100px;
-	max-width: 150px;
-	line-height: 1.7;
 }
 
 .ept-be-updated {

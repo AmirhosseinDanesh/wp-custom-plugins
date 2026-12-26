@@ -2,22 +2,13 @@
 	"use strict";
 
 	var cfg = window.eptBulkEdit || {};
-	var FIELDS = [
-		"site_regular",
-		"site_sale",
-		"cash_regular",
-		"cash_sale",
-		"credit_regular",
-		"credit_sale",
-		"installment_regular",
-		"installment_sale"
-	];
-	var TYPE_PAIRS = [
-		{ name: "site", regular: "site_regular", sale: "site_sale" },
-		{ name: "cash", regular: "cash_regular", sale: "cash_sale" },
-		{ name: "credit", regular: "credit_regular", sale: "credit_sale" },
-		{ name: "installment", regular: "installment_regular", sale: "installment_sale" }
-	];
+	var FIELDS = ["site", "cash", "credit", "installment"];
+	var FIELD_LABELS = {
+		site: "قیمت سایت",
+		cash: "قیمت نقدی",
+		credit: "قیمت اعتباری",
+		installment: "قیمت اقساطی"
+	};
 
 	var state = {
 		page: 1,
@@ -169,33 +160,6 @@
 		);
 	}
 
-	function discountForType(row, type) {
-		var reg = parseNum((inputFor(row.dataset.id, type.regular) || {}).value);
-		var sale = parseNum((inputFor(row.dataset.id, type.sale) || {}).value);
-		if (reg === null || sale === null || isNaN(reg) || isNaN(sale) || reg <= 0 || sale <= 0 || sale >= reg) {
-			return null;
-		}
-		var pct = ((reg - sale) / reg) * 100;
-		pct = Math.round(pct * 10) / 10;
-		return pct;
-	}
-
-	function updateDiscountCell(row) {
-		var cell = row.querySelector(".ept-be-discount");
-		if (!cell) {
-			return;
-		}
-		var parts = [];
-		var labels = { site: "سایت", cash: "نقدی", credit: "اعتباری", installment: "اقساطی" };
-		TYPE_PAIRS.forEach(function (pair) {
-			var pct = discountForType(row, pair);
-			if (pct !== null) {
-				parts.push(labels[pair.name] + ": " + faDigits(pct) + "٪");
-			}
-		});
-		cell.textContent = parts.length ? parts.join(" / ") : "—";
-	}
-
 	function refreshRowDirty(row) {
 		row.querySelectorAll(".ept-be-input").forEach(function (input) {
 			var original = input.getAttribute("data-original") || "";
@@ -205,7 +169,6 @@
 				input.classList.remove("is-dirty");
 			}
 		});
-		updateDiscountCell(row);
 	}
 
 	function refreshDirtyState() {
@@ -245,7 +208,7 @@
 			return;
 		}
 		if (!items || !items.length) {
-			tbody.innerHTML = '<tr><td colspan="14" class="ept-be-empty">محصولی با این فیلترها پیدا نشد.</td></tr>';
+			tbody.innerHTML = '<tr><td colspan="9" class="ept-be-empty">محصولی با این فیلترها پیدا نشد.</td></tr>';
 			return;
 		}
 		var variationCounts = {};
@@ -279,7 +242,7 @@
 					html += '<div class="ept-be-id">#' + esc(item.parent_id) + "</div>";
 					html += "</td>";
 					html += '<td dir="ltr">' + esc((parent && parent.sku) || "—") + "</td>";
-					html += '<td colspan="11" class="ept-be-parent-hint">' + faDigits(count) + " تنوع — قیمت‌ها روی ردیف‌های فرزند زیر ذخیره می‌شوند.</td>";
+					html += '<td colspan="6" class="ept-be-parent-hint">' + faDigits(count) + " تنوع — قیمت‌ها روی ردیف‌های فرزند زیر ذخیره می‌شوند.</td>";
 					html += "</tr>";
 				}
 			} else {
@@ -322,7 +285,6 @@
 				html += "</td>";
 			});
 
-			html += '<td class="ept-be-discount">—</td>';
 			html += '<td class="ept-be-updated">' + esc(formatUpdated(item.updated_at)) + "</td>";
 			html += '<td class="ept-be-row-status"></td>';
 			html += "</tr>";
@@ -414,7 +376,7 @@
 		showNotice("", "");
 		var tbody = document.getElementById("ept-be-tbody");
 		if (tbody) {
-			tbody.innerHTML = '<tr><td colspan="14" class="ept-be-empty">در حال بارگذاری…</td></tr>';
+			tbody.innerHTML = '<tr><td colspan="9" class="ept-be-empty">در حال بارگذاری…</td></tr>';
 		}
 		var checkAll = document.getElementById("ept-be-check-all");
 		if (checkAll) {
@@ -462,7 +424,7 @@
 			})
 			.catch(function (error) {
 				if (tbody) {
-					tbody.innerHTML = '<tr><td colspan="14" class="ept-be-empty">' + esc(error.message || "خطا در دریافت محصولات.") + "</td></tr>";
+					tbody.innerHTML = '<tr><td colspan="9" class="ept-be-empty">' + esc(error.message || "خطا در دریافت محصولات.") + "</td></tr>";
 				}
 				showNotice(error.message || "خطا در دریافت محصولات.", "error");
 			})
@@ -500,15 +462,6 @@
 			if (!id) {
 				return;
 			}
-			// Clearing a regular price clears its sale price as well.
-			["site", "cash", "credit", "installment"].forEach(function (prefix) {
-				var regInput = row.querySelector('.ept-be-input[data-field="' + prefix + '_regular"]');
-				var saleInput = row.querySelector('.ept-be-input[data-field="' + prefix + '_sale"]');
-				if (regInput && saleInput && regInput.value.trim() === "" && saleInput.value.trim() !== "") {
-					saleInput.value = "";
-					refreshRowDirty(row);
-				}
-			});
 
 			var dirtyFields = [];
 			FIELDS.forEach(function (field) {
@@ -525,33 +478,15 @@
 			}
 
 			var rowErrors = [];
-			TYPE_PAIRS.forEach(function (pair) {
-				var regInput = row.querySelector('.ept-be-input[data-field="' + pair.regular + '"]');
-				var saleInput = row.querySelector('.ept-be-input[data-field="' + pair.sale + '"]');
-				if (!regInput || !saleInput) {
+			FIELDS.forEach(function (field) {
+				var input = row.querySelector('.ept-be-input[data-field="' + field + '"]');
+				if (!input) {
 					return;
 				}
-				var reg = parseNum(regInput.value);
-				var sale = parseNum(saleInput.value);
-				var labels = { site: "قیمت سایت", cash: "قیمت نقدی", credit: "قیمت اعتباری", installment: "قیمت اقساطی" };
-
-				if (isNaN(reg)) {
-					rowErrors.push({ field: pair.regular, message: labels[pair.name] + " (عادی) باید عدد مثبت باشد." });
-				}
-				if (isNaN(sale)) {
-					rowErrors.push({ field: pair.sale, message: labels[pair.name] + " (تخفیف) باید عدد مثبت باشد." });
-				}
-				if (reg !== null && !isNaN(reg) && reg <= 0) {
-					rowErrors.push({ field: pair.regular, message: labels[pair.name] + " (عادی) باید بزرگ‌تر از صفر باشد." });
-				}
-				if (sale !== null && !isNaN(sale) && sale <= 0) {
-					rowErrors.push({ field: pair.sale, message: labels[pair.name] + " (تخفیف) باید بزرگ‌تر از صفر باشد." });
-				}
-				if (reg === null && sale !== null) {
-					rowErrors.push({ field: pair.sale, message: "برای ثبت قیمت تخفیف، ابتدا قیمت عادی را وارد کنید." });
-				}
-				if (reg !== null && sale !== null && !isNaN(reg) && !isNaN(sale) && sale >= reg) {
-					rowErrors.push({ field: pair.sale, message: "قیمت تخفیف باید کمتر از قیمت عادی باشد." });
+				var value = parseNum(input.value);
+				var label = FIELD_LABELS[field] || field;
+				if (isNaN(value) || (value !== null && value <= 0)) {
+					rowErrors.push({ field: field, message: label + " باید عدد مثبت باشد." });
 				}
 			});
 
@@ -706,10 +641,6 @@
 		var amountRaw = amountInput.value.trim();
 		var amount = parseNum(amountRaw);
 
-		if (op === "discount" && !/_sale$/.test(field)) {
-			showNotice("تخفیف درصدی فقط روی ستون‌های «تخفیف» قابل اعمال است.", "error");
-			return;
-		}
 		if (op !== "clear") {
 			if (amount === null || isNaN(amount)) {
 				showNotice("مقدار یا درصد را به‌صورت عدد معتبر وارد کنید.", "error");
@@ -728,10 +659,6 @@
 					showNotice("درصد کاهش باید کمتر از ۱۰۰ باشد.", "error");
 					return;
 				}
-			}
-			if (op === "discount" && (amount <= 0 || amount >= 100)) {
-				showNotice("درصد تخفیف باید بین ۰ و ۱۰۰ باشد.", "error");
-				return;
 			}
 		}
 
@@ -763,13 +690,6 @@
 
 			if (op === "clear") {
 				newValue = "";
-				if (field === "site_regular" || field === "cash_regular" || field === "credit_regular" || field === "installment_regular") {
-					var pairedSale = inputFor(id, field.replace(/_regular$/, "_sale"));
-					if (pairedSale) {
-						pairedSale.value = "";
-						setFieldError(id, pairedSale.getAttribute("data-field"), "");
-					}
-				}
 			} else if (op === "set") {
 				newValue = numberToInput(amount);
 			} else if (op === "increase" || op === "decrease") {
@@ -785,20 +705,6 @@
 					return;
 				}
 				newValue = numberToInput(computed);
-			} else if (op === "discount") {
-				var regularField = field.replace(/_sale$/, "_regular");
-				var regularInput = inputFor(id, regularField);
-				var regular = regularInput ? parseNum(regularInput.value) : null;
-				if (regular === null || isNaN(regular) || regular <= 0) {
-					skipped++;
-					return;
-				}
-				var saleValue = regular * (1 - amount / 100);
-				if (saleValue <= 0 || saleValue >= regular) {
-					skipped++;
-					return;
-				}
-				newValue = numberToInput(saleValue);
 			}
 
 			if (newValue === null) {
@@ -896,13 +802,6 @@
 				setFieldError(id, field, "");
 				setRowStatus(id, "", "");
 				var row = target.closest("tr");
-				if (row && (field === "site_regular" || field === "cash_regular" || field === "credit_regular" || field === "installment_regular") && target.value.trim() === "") {
-					var pairedSale = row.querySelector('.ept-be-input[data-field="' + field.replace(/_regular$/, "_sale") + '"]');
-					if (pairedSale && pairedSale.value.trim() !== "") {
-						pairedSale.value = "";
-						setFieldError(id, pairedSale.getAttribute("data-field"), "");
-					}
-				}
 				if (row) {
 					refreshRowDirty(row);
 				}

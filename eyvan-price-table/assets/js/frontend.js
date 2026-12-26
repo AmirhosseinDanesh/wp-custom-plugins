@@ -207,14 +207,11 @@
 	}
 
 	function priceCell(p) {
-		if (!p || p.effective === null || p.effective === undefined || p.effective === "") {
+		if (!p || p.value === null || p.value === undefined || p.value === "") {
 			return "—";
 		}
 		var prefix = p.from ? "از " : "";
-		if (p.on_sale && p.regular_text && p.sale_text) {
-			return '<span class="ept-cell-price is-sale"><span class="ept-cell-prefix">' + prefix + '</span><del>' + escapeHtml(p.regular_text) + '</del> <ins>' + escapeHtml(p.sale_text) + "</ins></span>";
-		}
-		var text = p.text && p.text !== "—" ? p.text : prefix + String(p.effective);
+		var text = p.text && p.text !== "—" ? p.text : prefix + String(p.value);
 		return '<span class="ept-cell-price">' + escapeHtml(text) + "</span>";
 	}
 

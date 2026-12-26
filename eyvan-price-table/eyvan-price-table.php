@@ -3,7 +3,7 @@
  * Plugin Name:       جدول قیمت ایوان
  * Plugin URI:        https://dndv.ir
  * Description:       جدول قیمت شیرآلات با ورود از QR، صفحهٔ مستقل /pt/{slug}/، پاپ‌آپ صفحه محصول، شورت‌کد، نمایش قیمت‌های نقدی، سایت، اعتباری و اقساطی در سایت و پل ارتباطی REST با برنامهٔ همگام‌ساز اکسل.
- * Version:           2.3.1
+ * Version:           2.4.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * WC requires at least: 5.0
@@ -19,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPT_VERSION', '2.3.1' );
-define( 'EPT_API_VERSION', 2 );
+define( 'EPT_VERSION', '2.4.0' );
+define( 'EPT_API_VERSION', 3 );
 define( 'EPT_FILE', __FILE__ );
 define( 'EPT_PATH', plugin_dir_path( __FILE__ ) );
 define( 'EPT_URL', plugin_dir_url( __FILE__ ) );
@@ -28,15 +28,13 @@ define( 'EPT_OPTION', 'ept_settings' );
 define( 'EPT_META_ITEMS', '_ept_table_items' );
 
 /*
- * Price-table values are stored independently from the WooCommerce site price.
- * Only site_regular/site_sale use WooCommerce native price fields.
+ * Four single prices: site, cash, credit and installment.
+ * Only the site price uses the WooCommerce native regular price field.
+ * Cash, credit and installment are stored as single plugin meta values.
  */
-define( 'EPT_META_CASH_REGULAR', '_ept_cash_regular' );
-define( 'EPT_META_CASH_SALE', '_ept_cash_sale' );
-define( 'EPT_META_CREDIT_REGULAR', '_ept_credit_regular' );
-define( 'EPT_META_CREDIT_SALE', '_ept_credit_sale' );
-define( 'EPT_META_INSTALLMENT_REGULAR', '_ept_installment_regular' );
-define( 'EPT_META_INSTALLMENT_SALE', '_ept_installment_sale' );
+define( 'EPT_META_CASH', '_ept_cash_regular' );
+define( 'EPT_META_CREDIT', '_ept_credit_regular' );
+define( 'EPT_META_INSTALLMENT', '_ept_installment_regular' );
 define( 'EPT_META_UPDATED_AT', '_ept_prices_updated_at' );
 define( 'EPT_META_SOURCE', '_ept_prices_source' );
 define( 'EPT_META_CREDIT_FROM', '_ept_credit_from' );

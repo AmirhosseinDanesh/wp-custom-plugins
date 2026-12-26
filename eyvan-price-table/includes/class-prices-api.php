@@ -96,16 +96,12 @@ class EPT_Prices_API {
 				'currency'            => get_woocommerce_currency(),
 				'price_decimals'      => wc_get_price_decimals(),
 				'meta_keys'           => array(
-					'site_regular'        => '_regular_price',
-					'site_sale'           => '_sale_price',
-					'cash_regular'        => EPT_META_CASH_REGULAR,
-					'cash_sale'           => EPT_META_CASH_SALE,
-					'credit_regular'      => EPT_META_CREDIT_REGULAR,
-					'credit_sale'         => EPT_META_CREDIT_SALE,
-					'installment_regular' => EPT_META_INSTALLMENT_REGULAR,
-					'installment_sale'    => EPT_META_INSTALLMENT_SALE,
-					'credit_from'         => EPT_META_CREDIT_FROM,
-					'installment_from'    => EPT_META_INSTALLMENT_FROM,
+					'site'        => '_regular_price',
+					'cash'        => EPT_META_CASH,
+					'credit'      => EPT_META_CREDIT,
+					'installment' => EPT_META_INSTALLMENT,
+					'credit_from' => EPT_META_CREDIT_FROM,
+					'installment_from' => EPT_META_INSTALLMENT_FROM,
 				),
 				'endpoints'           => array(
 					'prices' => rest_url( 'wc/v3/ept-prices' ),
@@ -204,7 +200,7 @@ class EPT_Prices_API {
 		$failed  = 0;
 
 		foreach ( $params['items'] as $item ) {
-			$item_id = ( is_array( $item ) && isset( $item['id'] ) ) ? absint( $item['id'] ) : 0;
+			$item_id  = ( is_array( $item ) && isset( $item['id'] ) ) ? absint( $item['id'] ) : 0;
 			$item_sku = ( is_array( $item ) && isset( $item['sku'] ) && is_scalar( $item['sku'] ) ) ? (string) $item['sku'] : '';
 
 			$prepared = self::prepare_item( $item );
@@ -258,8 +254,9 @@ class EPT_Prices_API {
 	/**
 	 * Validate one item and build its update plan.
 	 *
-	 * Only fields present in the item are applied; absent fields stay
-	 * untouched. An empty string clears an optional value.
+	 * Flat price fields are site, cash, credit and installment. Only fields
+	 * present in the item are applied; absent fields stay untouched. An empty
+	 * string or null clears that price.
 	 *
 	 * @param mixed $item Item.
 	 * @return array|WP_Error array{product: WC_Product, plan: array}
@@ -296,71 +293,25 @@ class EPT_Prices_API {
 			'installment' => null,
 		);
 		$labels = array(
-			'site'        => 'قیمت اصلی سایت',
+			'site'        => 'قیمت سایت',
 			'cash'        => 'قیمت نقدی جدول',
 			'credit'      => 'قیمت اعتباری',
 			'installment' => 'قیمت اقساطی',
 		);
 
 		foreach ( array( 'site', 'cash', 'credit', 'installment' ) as $type ) {
-			$reg_field = 'site' === $type ? 'site_regular' : $type . '_regular';
-			$sale_field = 'site' === $type ? 'site_sale' : $type . '_sale';
-			$has_reg = array_key_exists( $reg_field, $item );
-			$has_sale = array_key_exists( $sale_field, $item );
-			if ( ! $has_reg && ! $has_sale ) {
+			if ( ! array_key_exists( $type, $item ) ) {
 				continue;
 			}
-
-			if ( 'site' === $type ) {
-				$current_reg = EPT_Prices::to_float( $product->get_regular_price( 'edit' ) );
-				$current_sale = EPT_Prices::to_float( $product->get_sale_price( 'edit' ) );
+			$parsed = EPT_Prices::parse_input_number( $item[ $type ] );
+			if ( null !== $parsed['error'] ) {
+				return new WP_Error( 'ept_invalid_price', $labels[ $type ] . ': ' . $parsed['error'] );
+			}
+			if ( null === $parsed['value'] ) {
+				$plan[ $type ] = '';
 			} else {
-				$keys = EPT_Prices::meta_keys_for_type( $type );
-				$current_reg = EPT_Prices::to_float( get_post_meta( $product->get_id(), $keys['regular'], true ) );
-				$current_sale = EPT_Prices::to_float( get_post_meta( $product->get_id(), $keys['sale'], true ) );
+				$plan[ $type ] = EPT_Prices::normalize_decimal( $parsed['value'] );
 			}
-			if ( null !== $current_reg && $current_reg <= 0 ) {
-				$current_reg = null;
-			}
-			if ( null !== $current_sale && $current_sale <= 0 ) {
-				$current_sale = null;
-			}
-
-			$reg_val = $current_reg;
-			if ( $has_reg ) {
-				$parsed = EPT_Prices::parse_input_number( $item[ $reg_field ] );
-				if ( null !== $parsed['error'] ) {
-					return new WP_Error( 'ept_invalid_price', $labels[ $type ] . ' (عادی): ' . $parsed['error'] );
-				}
-				$reg_val = $parsed['value'];
-			}
-
-			$sale_val = $current_sale;
-			if ( $has_sale ) {
-				$parsed = EPT_Prices::parse_input_number( $item[ $sale_field ] );
-				if ( null !== $parsed['error'] ) {
-					return new WP_Error( 'ept_invalid_price', $labels[ $type ] . ' (تخفیف): ' . $parsed['error'] );
-				}
-				$sale_val = $parsed['value'];
-			}
-			if ( $has_reg && null === $reg_val ) {
-				$sale_val = null;
-			}
-
-			if ( null === $reg_val ) {
-				if ( null !== $sale_val ) {
-					return new WP_Error( 'ept_sale_without_regular', 'برای ثبت ' . $labels[ $type ] . ' تخفیف‌دار، ابتدا قیمت عادی آن را وارد کنید.' );
-				}
-				$plan[ $type ] = array( 'regular' => '', 'sale' => '' );
-				continue;
-			}
-
-			$reg_norm  = EPT_Prices::normalize_decimal( $reg_val );
-			$sale_norm = ( null === $sale_val ) ? '' : EPT_Prices::normalize_decimal( $sale_val );
-			if ( '' !== $sale_norm && (float) $sale_norm >= (float) $reg_norm ) {
-				return new WP_Error( 'ept_sale_not_less_than_regular', 'تخفیف ' . $labels[ $type ] . ' باید کمتر از قیمت عادی آن باشد.' );
-			}
-			$plan[ $type ] = array( 'regular' => $reg_norm, 'sale' => $sale_norm );
 		}
 
 		if ( null === $plan['site'] && null === $plan['cash'] && null === $plan['credit'] && null === $plan['installment'] ) {
@@ -386,12 +337,12 @@ class EPT_Prices_API {
 		$applied = array();
 
 		if ( null !== $plan['site'] ) {
-			$product->set_regular_price( $plan['site']['regular'] );
-			$product->set_sale_price( '' === $plan['site']['sale'] ? '' : $plan['site']['sale'] );
+			$product->set_regular_price( $plan['site'] );
+			$product->set_sale_price( '' );
 			try {
 				$product->save();
 			} catch ( Throwable $e ) {
-				return new WP_Error( 'ept_save_failed', 'ذخیرهٔ قیمت اصلی سایت ناموفق بود: ' . $e->getMessage() );
+				return new WP_Error( 'ept_save_failed', 'ذخیرهٔ قیمت سایت ناموفق بود: ' . $e->getMessage() );
 			}
 			$applied[] = 'site';
 		}
@@ -401,13 +352,7 @@ class EPT_Prices_API {
 			if ( null === $plan[ $type ] ) {
 				continue;
 			}
-			$changed = EPT_Prices::save_stored_pair(
-				$id,
-				$type,
-				$plan[ $type ]['regular'],
-				$plan[ $type ]['sale']
-			);
-			if ( $changed ) {
+			if ( EPT_Prices::save_price( $id, $type, $plan[ $type ] ) ) {
 				$meta_changed = true;
 			}
 			$applied[] = $type;
@@ -437,7 +382,7 @@ class EPT_Prices_API {
 	}
 
 	/**
-	 * API representation with all four price pairs (site, cash, credit, installment).
+	 * API representation with all four flat single prices (site, cash, credit, installment).
 	 *
 	 * @param WC_Product $product Product.
 	 * @return array
@@ -450,13 +395,10 @@ class EPT_Prices_API {
 			'type'       => $product->get_type(),
 			'sku'        => (string) $product->get_sku(),
 			'prices'     => array(
-				'site'        => array(
-					'regular' => self::canonical_stored( $product->get_regular_price( 'edit' ) ),
-					'sale'    => self::canonical_stored( $product->get_sale_price( 'edit' ) ),
-				),
-				'cash'        => self::raw_meta_pair( $id, 'cash' ),
-				'credit'      => self::raw_meta_pair( $id, 'credit' ),
-				'installment' => self::raw_meta_pair( $id, 'installment' ),
+				'site'        => self::canonical_site( $product ),
+				'cash'        => self::canonical_meta( $id, 'cash' ),
+				'credit'      => self::canonical_meta( $id, 'credit' ),
+				'installment' => self::canonical_meta( $id, 'installment' ),
 			),
 			'updated_at' => (string) get_post_meta( $id, EPT_META_UPDATED_AT, true ),
 			'source'     => (string) get_post_meta( $id, EPT_META_SOURCE, true ),
@@ -472,18 +414,32 @@ class EPT_Prices_API {
 	}
 
 	/**
-	 * Raw stored regular/sale meta pair.
+	 * Canonical site price from WooCommerce regular price, with price fallback.
+	 *
+	 * @param WC_Product $product Product.
+	 * @return string
+	 */
+	private static function canonical_site( $product ) {
+		$value = self::canonical_stored( $product->get_regular_price( 'edit' ) );
+		if ( '' === $value ) {
+			$value = self::canonical_stored( $product->get_price( 'edit' ) );
+		}
+		return $value;
+	}
+
+	/**
+	 * Canonical stored single meta price.
 	 *
 	 * @param int    $post_id Post ID.
 	 * @param string $type    Price type.
-	 * @return array
+	 * @return string
 	 */
-	private static function raw_meta_pair( $post_id, $type ) {
-		$keys = EPT_Prices::meta_keys_for_type( $type );
-		return array(
-			'regular' => self::canonical_stored( get_post_meta( $post_id, $keys['regular'], true ) ),
-			'sale'    => self::canonical_stored( get_post_meta( $post_id, $keys['sale'], true ) ),
-		);
+	private static function canonical_meta( $post_id, $type ) {
+		$key = EPT_Prices::meta_key_for_type( $type );
+		if ( '' === $key ) {
+			return '';
+		}
+		return self::canonical_stored( get_post_meta( $post_id, $key, true ) );
 	}
 
 	/**
